@@ -68,7 +68,9 @@ lattice teacher-sample reviews.csv my-spec.yaml --text-col review --id-col revie
 lattice calibrate reviews.csv my-spec.yaml --labels teacher_labels.jsonl \
   --text-col review --id-col review_id
 
-# 7. Run: the full file, with a progress bar and ETA; rerun the same command to resume
+# 7. Run: the full file, with a progress bar and ETA; rerun the same command to resume.
+#    It refuses questions that calibrate marked "failing": rephrase or drop them and
+#    recalibrate, or add --force to run them anyway (their answers are flagged for review).
 lattice run reviews.csv my-spec.yaml --calibration calibration.json --text-col review --id-col review_id
 
 # 8. Use it

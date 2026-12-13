@@ -11,6 +11,7 @@ from typing import Annotated, Any
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from lattice import __version__
@@ -52,7 +53,7 @@ def _handle_errors(fn):
             return fn(*args, **kwargs)
         except (SpecError, DataError, ExprError, RunError, FileNotFoundError, FileExistsError, ImportError,
                 ValueError) as e:
-            err.print(f"[bold red]error:[/] {e}")
+            err.print(f"[bold red]error:[/] {escape(str(e))}")
             raise typer.Exit(2) from None
 
     return wrapper
@@ -148,7 +149,7 @@ def profile(file: Path, text_col: TextCol = None, id_col: IdCol = None, context_
     console.print(f"recommended: language: [green]{p.recommended_language}[/]  long_text: "
                   f"[green]{p.recommended_long_text}[/]")
     for n in p.notes:
-        console.print(f"[yellow]note:[/] {n}")
+        console.print(f"[yellow]note:[/] {escape(n)}")
     show = min(10, len(p.sample))
     if show:
         import pandas as pd
@@ -192,7 +193,7 @@ def frame(use_case: Annotated[str, typer.Option("--use-case", "-u", help="feedba
                   f"and [bold]{prompt_out}[/]")
     for i in issues:
         if i.level != "info" or i.code == "L111":
-            console.print(f"  {i}")
+            console.print(f"  {escape(str(i))}")
     console.print("next: edit the spec (or give frame_prompt.md to an LLM such as Claude), then "
                   f"[cyan]lattice validate {out}[/]")
 
@@ -230,7 +231,7 @@ def validate(spec: Path,
         shown = [i for i in issues if show_info or i.level != "info"]
         for i in shown:
             color = {"error": "red", "warning": "yellow", "info": "blue"}[i.level]
-            console.print(f"[{color}]{i}[/]")
+            console.print(f"[{color}]{escape(str(i))}[/]")
         hidden = len(issues) - len(shown)
         n_w = sum(i.level == "warning" for i in issues)
         console.print(f"[bold]{s.spec}[/] ({s.hash()}): {len(s.attributes)} attributes, {len(s.derived)} derived · "
@@ -338,7 +339,7 @@ def calibrate(file: Path, spec: Path,
                   f(r["accepted_accuracy"], "{:.0%}"))
     console.print(t)
     for w in rep.warnings:
-        console.print(f"[yellow]warning:[/] {w}")
+        console.print(f"[yellow]warning:[/] {escape(w)}")
     n_fail = int((table["status"] == "failing").sum())
     console.print(f"wrote [bold]{out}[/]" + (f" and [bold]{disagreements}[/] ({len(rep.disagreements)} rows)"
                                              if disagreements else ""))
@@ -377,7 +378,7 @@ def run(file: Path, spec: Path,
         _print_json(res.__dict__)
         return
     for w in res.warnings:
-        console.print(f"[yellow]warning:[/] {w}")
+        console.print(f"[yellow]warning:[/] {escape(w)}")
     msg = f"wrote [bold]{res.output}[/]: {res.rows} rows"
     if res.resumed:
         msg += f" ({res.resumed} resumed from checkpoint)"
@@ -444,7 +445,7 @@ def filter_cmd(output: Path, expression: str,
         _print_json({"expression": expression, "count": len(m), "total": len(df),
                      "rows": m[cols].head(limit).to_dict(orient="records")})
         return
-    console.print(f"[bold]{len(m)}[/] of {len(df)} rows match [cyan]{expression}[/]")
+    console.print(f"[bold]{len(m)}[/] of {len(df)} rows match [cyan]{escape(expression)}[/]")
     if len(m) and limit:
         show = [c for c in df.columns if not c.startswith("attr_") and c not in ("review_reasons",)]
         if tcol in show:

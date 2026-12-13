@@ -119,3 +119,11 @@ def test_finetune_export(tmp_path):
     assert len(hold_ids) == 30
     ft = spec_with_checkpoint(spec, "/ckpt")
     assert ft.spec == "feedback-v1-ft" and ft.backend.checkpoint == "/ckpt" and ft.hash() != spec.hash()
+
+
+def test_cli_keeps_attribute_ids_in_lint_output(workdir):
+    s = workdir / "s.yaml"
+    s.write_text("spec: x\nattributes:\n  - id: wider_impact\n    type: yes_no\n"
+                 "    question: The problem would affect a wider set of customers.\n")
+    out = ok(["validate", "s.yaml"])
+    assert "[wider_impact]" in out
