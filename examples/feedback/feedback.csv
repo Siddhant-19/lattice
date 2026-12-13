@@ -1,0 +1,301 @@
+ticket_id,merchant_tier,channel,feedback
+F00001,mid,app,Support was quick and helpful last time.
+F00002,enterprise,email,Refund button does nothing when clicked. This always fails on mobile.
+F00003,mid,chat,Please support partial refunds from the app. None of our buyers can complete payment.
+F00004,small,app,Can you add multi-currency invoices?
+F00005,mid,email,Order #48213 was charged twice.
+F00006,small,app,Please add an option to schedule payouts weekly.
+F00007,small,app,Coupon codes are not applying at checkout.
+F00008,small,app,The dashboard crashes when I export orders. PayFast already offers this.
+F00009,small,chat,The dashboard crashes when I export orders.
+F00010,mid,chat,Order #48213 was charged twice.
+F00011,mid,email,Order #48213 was charged twice.
+F00012,enterprise,app,Coupon codes are not applying at checkout.
+F00013,small,app,Love the new dashboard design.
+F00014,enterprise,app,Where can I download GST invoices?
+F00015,small,chat,Can you add multi-currency invoices?
+F00016,small,chat,How do I change my settlement bank account?
+F00017,mid,chat,Please support partial refunds from the app.
+F00018,small,chat,Order #48213 was charged twice.
+F00019,mid,email,Can you add multi-currency invoices?
+F00020,enterprise,email,Love the new dashboard design.
+F00021,small,app,Refund button does nothing when clicked. Cashly does this out of the box.
+F00022,small,chat,Coupon codes are not applying at checkout. One customer's refund for order 99812 is stuck.
+F00023,small,email,Coupon codes are not applying at checkout. All my customers are seeing this.
+F00024,small,email,Can you add multi-currency invoices?
+F00025,enterprise,email,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00026,enterprise,chat,Where can I download GST invoices?
+F00027,small,app,Coupon codes are not applying at checkout. It happens on every checkout since the last update.
+F00028,small,email,Please add an option to schedule payouts weekly. Seriously considering switching away.
+F00029,small,email,Love the new dashboard design.
+F00030,enterprise,email,Order #48213 was charged twice.
+F00031,mid,chat,UPI payments fail with error 502. PayFast already offers this.
+F00032,small,chat,UPI payments fail with error 502. It has been broken for everyone since yesterday.
+F00033,mid,email,The dashboard crashes when I export orders.
+F00034,mid,chat,Coupon codes are not applying at checkout. Cashly does this out of the box.
+F00035,mid,app,Settlement report shows the wrong amounts. None of our buyers can complete payment.
+F00036,mid,chat,Support was quick and helpful last time.
+F00037,enterprise,chat,Where can I download GST invoices?
+F00038,small,app,UPI payments fail with error 502. Seriously considering switching away. PayFast already offers this.
+F00039,small,app,Please support partial refunds from the app. All my customers are seeing this.
+F00040,small,app,Refund button does nothing when clicked.
+F00041,small,chat,Settlement report shows the wrong amounts. Cashly does this out of the box. One customer's refund for order 99812 is stuck.
+F00042,mid,app,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00043,enterprise,chat,How do I change my settlement bank account?
+F00044,small,app,Refund button does nothing when clicked. Cashly does this out of the box. Order #48213 was charged twice.
+F00045,mid,app,Please support partial refunds from the app.
+F00046,small,email,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00047,mid,email,UPI payments fail with error 502. PayFast already offers this.
+F00048,small,chat,UPI payments fail with error 502. Seriously considering switching away.
+F00049,enterprise,email,Where can I download GST invoices?
+F00050,mid,chat,How do I change my settlement bank account?
+F00051,mid,chat,Refund button does nothing when clicked. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00052,small,chat,The dashboard crashes when I export orders. We are cancelling our plan.
+F00053,small,app,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00054,mid,chat,UPI payments fail with error 502.
+F00055,mid,email,Can you add multi-currency invoices? We are cancelling our plan.
+F00056,small,app,Can you add multi-currency invoices?
+F00057,mid,email,The dashboard crashes when I export orders. Cashly does this out of the box.
+F00058,enterprise,email,Please add an option to schedule payouts weekly.
+F00059,mid,app,Please support partial refunds from the app.
+F00060,enterprise,chat,Love the new dashboard design.
+F00061,mid,chat,Love the new dashboard design.
+F00062,mid,email,Where can I download GST invoices?
+F00063,small,app,How do I change my settlement bank account?
+F00064,small,chat,Love the new dashboard design.
+F00065,enterprise,chat,Settlement report shows the wrong amounts.
+F00066,small,email,Where can I download GST invoices?
+F00067,enterprise,chat,One customer's refund for order 99812 is stuck.
+F00068,small,chat,Order #48213 was charged twice.
+F00069,small,app,Where can I download GST invoices?
+F00070,small,app,Settlement report shows the wrong amounts. It has been broken for everyone since yesterday.
+F00071,small,email,Please support partial refunds from the app. We are cancelling our plan.
+F00072,small,chat,Please add an option to schedule payouts weekly.
+F00073,small,app,Settlement report shows the wrong amounts. PayFast already offers this.
+F00074,small,app,Support was quick and helpful last time.
+F00075,enterprise,email,How do I change my settlement bank account?
+F00076,small,email,UPI payments fail with error 502. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00077,enterprise,chat,Please add an option to schedule payouts weekly. We are cancelling our plan.
+F00078,small,chat,Please support partial refunds from the app. Seriously considering switching away.
+F00079,enterprise,app,Please support partial refunds from the app.
+F00080,small,email,We need a plugin for our online store builder.
+F00081,enterprise,app,Can you add multi-currency invoices? Many users have complained about it.
+F00082,small,app,UPI payments fail with error 502. One customer's refund for order 99812 is stuck.
+F00083,small,chat,Love the new dashboard design.
+F00084,mid,email,Love the new dashboard design.
+F00085,small,app,One customer's refund for order 99812 is stuck.
+F00086,enterprise,email,Please support partial refunds from the app. Many users have complained about it.
+F00087,enterprise,app,We need a plugin for our online store builder.
+F00088,small,app,UPI payments fail with error 502.
+F00089,small,app,Order #48213 was charged twice.
+F00090,small,email,UPI payments fail with error 502. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00091,small,email,Please support partial refunds from the app. PayFast already offers this.
+F00092,enterprise,email,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00093,mid,email,UPI payments fail with error 502. Many users have complained about it.
+F00094,mid,chat,Love the new dashboard design.
+F00095,small,app,Love the new dashboard design.
+F00096,mid,chat,Please add an option to schedule payouts weekly.
+F00097,small,email,Refund button does nothing when clicked. It has been broken for everyone since yesterday.
+F00098,small,chat,Order #48213 was charged twice.
+F00099,small,email,Support was quick and helpful last time.
+F00100,small,app,Love the new dashboard design.
+F00101,enterprise,email,The dashboard crashes when I export orders. If this is not fixed this week we will move to another provider.
+F00102,mid,app,Can you add multi-currency invoices?
+F00103,small,app,Settlement report shows the wrong amounts. This always fails on mobile.
+F00104,small,chat,Please add an option to schedule payouts weekly.
+F00105,small,email,Can you add multi-currency invoices?
+F00106,enterprise,chat,Support was quick and helpful last time.
+F00107,small,email,Can you add multi-currency invoices?
+F00108,small,app,Please support partial refunds from the app.
+F00109,small,email,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00110,small,chat,Settlement report shows the wrong amounts.
+F00111,mid,app,Love the new dashboard design.
+F00112,small,app,Coupon codes are not applying at checkout. This always fails on mobile.
+F00113,small,chat,One customer's refund for order 99812 is stuck.
+F00114,small,email,UPI payments fail with error 502.
+F00115,small,chat,One customer's refund for order 99812 is stuck.
+F00116,small,app,Order #48213 was charged twice.
+F00117,enterprise,app,UPI payments fail with error 502. One customer's refund for order 99812 is stuck.
+F00118,small,email,We need a plugin for our online store builder.
+F00119,enterprise,app,Coupon codes are not applying at checkout.
+F00120,small,email,We need a plugin for our online store builder. All my customers are seeing this.
+F00121,enterprise,app,Please support partial refunds from the app.
+F00122,small,email,Coupon codes are not applying at checkout. PayFast already offers this.
+F00123,small,app,Please add an option to schedule payouts weekly. All my customers are seeing this.
+F00124,small,email,Love the new dashboard design.
+F00125,small,email,Coupon codes are not applying at checkout. One customer's refund for order 99812 is stuck.
+F00126,enterprise,email,Support was quick and helpful last time.
+F00127,small,email,Refund button does nothing when clicked. It has been broken for everyone since yesterday.
+F00128,small,email,Love the new dashboard design.
+F00129,enterprise,email,Please add an option to schedule payouts weekly. If this is not fixed this week we will move to another provider.
+F00130,mid,email,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00131,small,app,The dashboard crashes when I export orders. Many users have complained about it.
+F00132,enterprise,app,Love the new dashboard design.
+F00133,mid,app,Order #48213 was charged twice.
+F00134,small,chat,Please support partial refunds from the app.
+F00135,small,email,Where can I download GST invoices?
+F00136,small,app,We need a plugin for our online store builder.
+F00137,small,chat,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00138,small,app,Settlement report shows the wrong amounts. We are cancelling our plan. Order #48213 was charged twice.
+F00139,mid,email,Support was quick and helpful last time.
+F00140,small,chat,Please add an option to schedule payouts weekly.
+F00141,mid,chat,Where can I download GST invoices?
+F00142,mid,chat,UPI payments fail with error 502. PayFast already offers this.
+F00143,small,chat,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00144,mid,email,Love the new dashboard design.
+F00145,small,email,One customer's refund for order 99812 is stuck.
+F00146,small,chat,Please add an option to schedule payouts weekly. Many users have complained about it.
+F00147,mid,email,We need a plugin for our online store builder.
+F00148,mid,chat,Please support partial refunds from the app.
+F00149,small,chat,Love the new dashboard design.
+F00150,small,email,UPI payments fail with error 502.
+F00151,mid,app,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00152,enterprise,email,Love the new dashboard design.
+F00153,mid,chat,Please add an option to schedule payouts weekly. Seriously considering switching away.
+F00154,mid,app,Can you add multi-currency invoices?
+F00155,enterprise,chat,How do I change my settlement bank account?
+F00156,small,app,Love the new dashboard design.
+F00157,enterprise,email,Refund button does nothing when clicked. If this is not fixed this week we will move to another provider. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00158,small,email,Support was quick and helpful last time.
+F00159,small,chat,We need a plugin for our online store builder.
+F00160,small,chat,The dashboard crashes when I export orders. It has been broken for everyone since yesterday.
+F00161,enterprise,chat,How do I change my settlement bank account?
+F00162,mid,email,Support was quick and helpful last time.
+F00163,mid,email,Order #48213 was charged twice.
+F00164,small,app,We need a plugin for our online store builder. Cashly does this out of the box.
+F00165,enterprise,chat,Can you add multi-currency invoices?
+F00166,mid,chat,Settlement report shows the wrong amounts. Order #48213 was charged twice.
+F00167,mid,chat,How do I change my settlement bank account?
+F00168,enterprise,chat,Where can I download GST invoices?
+F00169,enterprise,app,We need a plugin for our online store builder.
+F00170,mid,email,How do I change my settlement bank account?
+F00171,small,chat,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00172,enterprise,app,Where can I download GST invoices?
+F00173,small,email,Can you add multi-currency invoices? Cashly does this out of the box.
+F00174,mid,email,Can you add multi-currency invoices?
+F00175,enterprise,app,Refund button does nothing when clicked.
+F00176,small,chat,UPI payments fail with error 502. It has been broken for everyone since yesterday.
+F00177,enterprise,chat,Where can I download GST invoices?
+F00178,mid,email,One customer's refund for order 99812 is stuck.
+F00179,small,chat,UPI payments fail with error 502. One customer's refund for order 99812 is stuck.
+F00180,small,app,Refund button does nothing when clicked.
+F00181,small,app,Where can I download GST invoices?
+F00182,small,app,We need a plugin for our online store builder. PayFast already offers this.
+F00183,small,app,Settlement report shows the wrong amounts. Many users have complained about it.
+F00184,small,app,Where can I download GST invoices?
+F00185,small,chat,We need a plugin for our online store builder. Cashly does this out of the box.
+F00186,small,chat,Refund button does nothing when clicked. All my customers are seeing this.
+F00187,small,chat,Please support partial refunds from the app.
+F00188,small,app,Please support partial refunds from the app. PayFast already offers this.
+F00189,enterprise,email,Order #48213 was charged twice.
+F00190,small,email,Can you add multi-currency invoices? Seriously considering switching away.
+F00191,small,email,Please add an option to schedule payouts weekly.
+F00192,mid,app,The dashboard crashes when I export orders. If this is not fixed this week we will move to another provider.
+F00193,enterprise,app,Settlement report shows the wrong amounts.
+F00194,small,chat,How do I change my settlement bank account?
+F00195,small,app,Support was quick and helpful last time.
+F00196,small,chat,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00197,enterprise,email,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00198,small,chat,Love the new dashboard design.
+F00199,small,chat,Coupon codes are not applying at checkout. It has been broken for everyone since yesterday.
+F00200,small,app,We need a plugin for our online store builder. Many users have complained about it.
+F00201,mid,email,Please add an option to schedule payouts weekly. PayFast already offers this.
+F00202,mid,app,How do I change my settlement bank account?
+F00203,mid,chat,Love the new dashboard design.
+F00204,small,app,Please add an option to schedule payouts weekly.
+F00205,small,app,Support was quick and helpful last time.
+F00206,mid,email,Order #48213 was charged twice.
+F00207,mid,chat,Settlement report shows the wrong amounts. If this is not fixed this week we will move to another provider.
+F00208,small,app,Order #48213 was charged twice.
+F00209,mid,app,We need a plugin for our online store builder. We are cancelling our plan.
+F00210,enterprise,email,Refund button does nothing when clicked. One customer's refund for order 99812 is stuck.
+F00211,small,email,How do I change my settlement bank account?
+F00212,small,email,Refund button does nothing when clicked. Cashly does this out of the box.
+F00213,mid,chat,Refund button does nothing when clicked. None of our buyers can complete payment. It happens on every checkout since the last update.
+F00214,small,email,One customer's refund for order 99812 is stuck.
+F00215,enterprise,email,Can you add multi-currency invoices?
+F00216,enterprise,email,Settlement report shows the wrong amounts. This always fails on mobile.
+F00217,enterprise,app,UPI payments fail with error 502. It has been broken for everyone since yesterday. Seriously considering switching away.
+F00218,small,email,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00219,enterprise,email,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00220,enterprise,app,Please add an option to schedule payouts weekly.
+F00221,small,email,Please add an option to schedule payouts weekly. All my customers are seeing this.
+F00222,small,chat,Settlement report shows the wrong amounts.
+F00223,enterprise,chat,Please add an option to schedule payouts weekly.
+F00224,small,app,Coupon codes are not applying at checkout. We are cancelling our plan.
+F00225,mid,email,Refund button does nothing when clicked. It happens on every checkout since the last update.
+F00226,small,email,How do I change my settlement bank account?
+F00227,mid,chat,Coupon codes are not applying at checkout.
+F00228,small,email,How do I change my settlement bank account?
+F00229,small,app,UPI payments fail with error 502. It has been broken for everyone since yesterday. Many users have complained about it.
+F00230,small,email,Coupon codes are not applying at checkout. None of our buyers can complete payment.
+F00231,mid,email,The dashboard crashes when I export orders. One customer's refund for order 99812 is stuck.
+F00232,mid,email,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00233,small,email,Coupon codes are not applying at checkout.
+F00234,small,app,Please support partial refunds from the app. We are cancelling our plan.
+F00235,small,app,Coupon codes are not applying at checkout.
+F00236,mid,app,Refund button does nothing when clicked. Many users have complained about it. This always fails on mobile.
+F00237,mid,chat,The dashboard crashes when I export orders. Order #48213 was charged twice.
+F00238,enterprise,app,UPI payments fail with error 502. Seriously considering switching away.
+F00239,small,email,Support was quick and helpful last time.
+F00240,mid,email,How do I change my settlement bank account?
+F00241,small,email,Support was quick and helpful last time.
+F00242,small,email,Love the new dashboard design.
+F00243,small,app,The dashboard crashes when I export orders. We are cancelling our plan.
+F00244,enterprise,app,Refund button does nothing when clicked. It happens on every checkout since the last update. PayFast already offers this.
+F00245,mid,chat,The dashboard crashes when I export orders. It happens on every checkout since the last update.
+F00246,mid,chat,Settlement report shows the wrong amounts. PayFast already offers this.
+F00247,small,email,Can you add multi-currency invoices?
+F00248,small,app,We need a plugin for our online store builder. Seriously considering switching away.
+F00249,small,app,Coupon codes are not applying at checkout. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00250,small,email,The dashboard crashes when I export orders.
+F00251,mid,chat,Settlement report shows the wrong amounts. PayFast already offers this. Order #48213 was charged twice.
+F00252,small,chat,Where can I download GST invoices?
+F00253,small,email,UPI payments fail with error 502. Order #48213 was charged twice. Cashly does this out of the box.
+F00254,mid,app,Can you add multi-currency invoices?
+F00255,mid,app,Coupon codes are not applying at checkout. All my customers are seeing this.
+F00256,small,chat,Please add an option to schedule payouts weekly.
+F00257,mid,app,Settlement report shows the wrong amounts.
+F00258,small,chat,Coupon codes are not applying at checkout. Many users have complained about it.
+F00259,small,email,Refund button does nothing when clicked. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00260,mid,chat,Support was quick and helpful last time.
+F00261,small,chat,UPI payments fail with error 502.
+F00262,small,app,How do I change my settlement bank account?
+F00263,mid,email,Please support partial refunds from the app.
+F00264,small,email,One customer's refund for order 99812 is stuck.
+F00265,enterprise,chat,The dashboard crashes when I export orders. Order #48213 was charged twice.
+F00266,small,chat,Order #48213 was charged twice.
+F00267,enterprise,email,Order #48213 was charged twice.
+F00268,small,email,One customer's refund for order 99812 is stuck.
+F00269,small,email,Where can I download GST invoices?
+F00270,mid,chat,Can you add multi-currency invoices?
+F00271,mid,app,Order #48213 was charged twice.
+F00272,small,chat,Refund button does nothing when clicked.
+F00273,small,chat,Please support partial refunds from the app. All my customers are seeing this.
+F00274,small,email,UPI payments fail with error 502. Cashly does this out of the box.
+F00275,small,chat,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited. If this is not fixed this week we will move to another provider.
+F00276,small,chat,Love the new dashboard design.
+F00277,small,app,Love the new dashboard design.
+F00278,mid,email,One customer's refund for order 99812 is stuck.
+F00279,small,app,Settlement report shows the wrong amounts.
+F00280,mid,email,We need a plugin for our online store builder.
+F00281,small,chat,Where can I download GST invoices?
+F00282,small,chat,Refund button does nothing when clicked. Many users have complained about it.
+F00283,enterprise,email,Can you add multi-currency invoices?
+F00284,small,email,Can you add multi-currency invoices?
+F00285,small,email,How do I change my settlement bank account?
+F00286,small,email,Support was quick and helpful last time.
+F00287,enterprise,app,One customer's refund for order 99812 is stuck.
+F00288,small,chat,We need a plugin for our online store builder. Cashly does this out of the box.
+F00289,small,chat,One customer's refund for order 99812 is stuck.
+F00290,small,app,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00291,small,email,Love the new dashboard design.
+F00292,enterprise,email,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00293,mid,chat,Please add an option to schedule payouts weekly.
+F00294,small,email,UPI payments fail with error 502. Cashly does this out of the box.
+F00295,small,app,We need a plugin for our online store builder.
+F00296,mid,app,One customer's refund for order 99812 is stuck.
+F00297,enterprise,email,Can you add multi-currency invoices?
+F00298,small,email,The dashboard crashes when I export orders. All my customers are seeing this. Cashly does this out of the box.
+F00299,enterprise,chat,How do I change my settlement bank account?
+F00300,mid,app,Refund button does nothing when clicked. It has been broken for everyone since yesterday. Seriously considering switching away.

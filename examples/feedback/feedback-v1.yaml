@@ -1,0 +1,50 @@
+spec: feedback-v1
+description: Customer / merchant feedback and support tickets - bug vs request, one-off vs systemic.
+language: auto
+review_threshold: 0.7
+context_fields:
+- merchant_tier
+- channel
+long_text: truncate
+backend:
+  name: laya
+  batch_size: 16
+attributes:
+- id: is_bug
+  type: yes_no
+  question: The feedback reports something that is broken or not working as expected.
+  hint: Errors, failures, crashes, wrong results = yes. Questions, requests and praise = no.
+- id: is_feature_request
+  type: yes_no
+  question: The feedback asks for a new feature or capability that does not exist yet.
+- id: mentions_multiple_customers
+  type: yes_no
+  question: The feedback says that many customers or users are affected.
+  hint: '''all my customers'', ''many users'', ''everyone'', ''none of our buyers'' = yes.'
+- id: describes_product_wide_behaviour
+  type: yes_no
+  question: The feedback describes a problem that happens every time or everywhere.
+  hint: '''every checkout'', ''always'', ''since the update'', ''on all devices'' = yes.'
+- id: single_order_incident
+  type: yes_no
+  question: The feedback is about one specific order, payment, booking or customer.
+  hint: One order id, one payment, one customer, one delivery = yes.
+- id: mentions_competitor
+  type: yes_no
+  question: The feedback names or refers to a competing product or company.
+- id: churn_risk_language
+  type: yes_no
+  question: The writer says they will stop using, cancel, or switch away from the product.
+- id: urgency
+  type: scale
+  question: How urgent is this for the writer's business?
+  levels:
+  - low
+  - medium
+  - high
+  - critical
+derived:
+- id: likely_systemic
+  rule: (mentions_multiple_customers == 'yes' or describes_product_wide_behaviour == 'yes') and single_order_incident
+    == 'no'
+  description: Affects a wider set of customers rather than a one-off, inferred from observable signals.
