@@ -35,8 +35,7 @@ First release.
 - `lattice frame` with `feedback`, `reviews` and `custom` templates and an LLM framing prompt.
 - Fine-tune loop: `lattice finetune-export` (Laya training format, a random or fixed `--holdout-from`
   holdout, training rows whose text duplicates a holdout text dropped whatever their context fields,
-  warnings for questions with < 20
-  "yes" rows) and `lattice finetune` (`--eval` for Laya's before/after report on the holdout,
+  warnings for questions with < 20 "yes" rows) and `lattice finetune` (`--eval` for Laya's before/after report on the holdout,
   `--micro-batch`, `--grad-accum`, `--checkpoint-ref`; removes Laya's per-epoch copy).
 - `notebooks/finetune_gpu.ipynb`: the fine-tune loop on a free Colab or Kaggle GPU, with a
   before/after comparison per question and a downloadable bundle or Hub upload.
