@@ -43,6 +43,11 @@ class Targets(BaseModel):
     trusted_coverage: float = 0.60
     weak_accuracy: float = 0.80
     weak_coverage: float = 0.20
+    # Balanced accuracy = mean over answers of the share of accepted rows with that true answer that the
+    # model gets right. A question that always says "no" scores 0.5 however high its accuracy,
+    # so these bars stop rare-"yes" questions from passing by never finding anything (seen in M0).
+    trusted_balanced: float = 0.75
+    weak_balanced: float = 0.60
     min_accepted: int = 5
 
 
@@ -276,41 +281,56 @@ def macro_f1(pred: np.ndarray, y: np.ndarray, k: int) -> float:
 
 
 def choose_threshold(probs: np.ndarray, y: np.ndarray, targets: Targets) -> tuple[float, Status, dict[str, Any]]:
-    """Pick the confidence threshold and status from calibrated probabilities."""
+    """Pick the confidence threshold and status from calibrated probabilities.
+
+    A threshold qualifies for a status when, on the rows it auto-accepts, accuracy, coverage and
+    balanced accuracy all meet that status's bars. The smallest qualifying threshold (most coverage)
+    wins.
+    """
     k = probs.shape[1]
     conf = probs.max(axis=1)
-    correct = probs.argmax(axis=1) == y
+    pred = probs.argmax(axis=1)
+    correct = pred == y
+    classes = np.unique(y)
     floor = round(1.0 / k, 2)
     grid = sorted({round(x, 2) for x in np.arange(max(0.5, floor), 1.0, 0.01)} | {floor})
 
-    def at(t: float) -> tuple[float, float, int]:
+    def at(t: float) -> tuple[float, float, int, float]:
         acc_mask = conf >= t
         n_acc = int(acc_mask.sum())
         cov = n_acc / len(y)
         acc = float(correct[acc_mask].mean()) if n_acc else 0.0
-        return acc, cov, n_acc
+        # recall per true class on the accepted rows; an answer with no accepted rows counts as 0,
+        # so a question that never confidently gives one of the answers cannot pass
+        recalls = []
+        for c in classes:
+            denom = int((acc_mask & (y == c)).sum())
+            recalls.append((correct & acc_mask & (y == c)).sum() / denom if denom else 0.0)
+        bal = float(np.mean(recalls))
+        return acc, cov, n_acc, bal
 
-    def first(min_acc: float, min_cov: float) -> float | None:
+    def first(min_acc: float, min_cov: float, min_bal: float) -> float | None:
         for t in grid:  # smallest threshold that meets the bar = the most coverage
-            acc, cov, n_acc = at(t)
-            if acc >= min_acc and cov >= min_cov and n_acc >= targets.min_accepted:
+            acc, cov, n_acc, bal = at(t)
+            if acc >= min_acc and cov >= min_cov and bal >= min_bal and n_acc >= targets.min_accepted:
                 return t
         return None
 
     status: Status
-    t = first(targets.trusted_accuracy, targets.trusted_coverage)
+    t = first(targets.trusted_accuracy, targets.trusted_coverage, targets.trusted_balanced)
     if t is not None:
         status = "trusted"
     else:
-        t = first(targets.weak_accuracy, targets.weak_coverage)
+        t = first(targets.weak_accuracy, targets.weak_coverage, targets.weak_balanced)
         if t is not None:
             status = "weak"
         else:
             status = "failing"
             scored = [(at(x)[0] * at(x)[1], -x) for x in grid]
             t = -max(scored)[1]
-    acc, cov, n_acc = at(t)
-    return float(t), status, {"accepted_accuracy": round(acc, 4), "coverage": round(cov, 4), "accepted": n_acc}
+    acc, cov, n_acc, bal = at(t)
+    return float(t), status, {"accepted_accuracy": round(acc, 4), "coverage": round(cov, 4), "accepted": n_acc,
+                              "balanced_accuracy": round(bal, 4)}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -330,7 +350,8 @@ class CalibrationReport:
                          "macro_f1": m.get("macro_f1"), "ece_before": m.get("ece_before"),
                          "ece_after": m.get("ece_after"), "temperature": round(v.temperature, 3),
                          "threshold": v.threshold, "coverage": m.get("coverage"),
-                         "accepted_accuracy": m.get("accepted_accuracy")})
+                         "accepted_accuracy": m.get("accepted_accuracy"),
+                         "balanced_accuracy": m.get("balanced_accuracy")})
         return pd.DataFrame(rows)
 
 

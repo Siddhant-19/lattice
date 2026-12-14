@@ -12,8 +12,9 @@ from lattice.postprocess import PostProcessor, aggregate_chunks, apply_temperatu
 def test_compile_never_uses_noul(spec):
     q = compile_spec(spec)
     assert q["is_bug"]["type"] == "choice"
-    assert list(q["is_bug"]["criteria"]) == ["yes", "no"]
-    assert "Hint: all customers" in q["mentions_many"]["instructions"]
+    assert q["is_bug"]["criteria"] == {"true": spec.attribute("is_bug").question,
+                                       "false": "The text does not say this."}
+    assert "(all customers" in q["mentions_many"]["instructions"]
     assert q["request_type"] == {"type": "choice", "instructions": "What is the feedback mainly asking for?",
                                  "criteria": {"bug_fix": "Fix something broken", "new_feature": "Add something new",
                                               "other": "None of the above"}}
@@ -27,7 +28,7 @@ def test_parse_answer(spec):
     out = parse_answer(a, {"type": "score", "score": 1.2, "probabilities": {"0": 0.2, "1": 0.5, "2": 0.3}})
     assert out == pytest.approx({"low": 0.2, "medium": 0.5, "high": 0.3})
     b = spec.attribute("is_bug")
-    assert parse_answer(b, {"probabilities": {"yes": 0.6, "no": 0.2}}) == pytest.approx({"yes": 0.75, "no": 0.25})
+    assert parse_answer(b, {"probabilities": {"true": 0.6, "false": 0.2}}) == pytest.approx({"yes": 0.75, "no": 0.25})
     assert parse_answer(b, {"probabilities": {}}) == {"yes": 0.5, "no": 0.5}
 
 

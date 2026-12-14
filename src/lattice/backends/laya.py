@@ -5,9 +5,13 @@ Install it with `pip install "lattice-tags[laya]"` (pins laya==0.6.0).
 
 Mapping from the Lattice spec to Laya's question format:
 
-* yes_no -> a two-option `choice` with neutral keys `yes` / `no`. Never Laya's `noul`: its model
-  card reports `noul` can follow its internal true/false labels and answer a confident "no" on
-  clearly positive text (laya issue #156), and recommends this workaround.
+* yes_no -> a two-option `choice`: key `true` described by the question's own statement, key
+  `false` described as "The text does not say this.", with the question as the instruction.
+  Never Laya's `noul`: its model card reports `noul` can follow its internal true/false labels and
+  answer a confident "no" on clearly positive text (laya issue #156). This encoding was chosen in
+  the M0 spike (docs/m0-spike.md): of seven encodings tried on labelled rows it had the best
+  macro-F1 together with one other, and the better accuracy of the two. Answers are mapped back to
+  `yes` / `no`.
 * choice -> `choice` with `criteria` = the options (key -> description).
 * scale  -> `score` with `criteria` = the levels, low to high.
 
@@ -27,18 +31,18 @@ from lattice.backends.base import Prediction
 from lattice.data import CONTEXT_LIMITS
 from lattice.spec import Attribute, Spec
 
-# Option descriptions for yes_no questions. Keys are what the model mostly reads (labels can
-# outweigh descriptions in this model family), so they are plain words.
-YES_DESC = "Yes: the text clearly says or shows this."
-NO_DESC = "No: the text does not say or show this, or it is not mentioned."
+# yes_no encoding (see the module docstring). The `true` option is described by the statement itself.
+TRUE_KEY, FALSE_KEY = "true", "false"
+NO_DESC = "The text does not say this."
 
 LAYA_VERSION = "0.6.0"
 
 
 def compile_attribute(a: Attribute) -> dict[str, Any]:
-    instructions = a.question if not a.hint else f"{a.question}\nHint: {a.hint}"
+    instructions = a.question if not a.hint else f"{a.question} ({a.hint})"
     if a.type == "yes_no":
-        return {"type": "choice", "instructions": instructions, "criteria": {"yes": YES_DESC, "no": NO_DESC}}
+        return {"type": "choice", "instructions": instructions,
+                "criteria": {TRUE_KEY: a.question, FALSE_KEY: NO_DESC}}
     if a.type == "choice":
         return {"type": "choice", "instructions": instructions, "criteria": dict(a.options or {})}
     return {"type": "score", "instructions": instructions, "criteria": list(a.levels or [])}
@@ -55,6 +59,8 @@ def parse_answer(a: Attribute, ans: dict[str, Any]) -> dict[str, float]:
     if a.type == "scale":
         levels = a.values
         out = {lvl: float(probs.get(str(i), 0.0)) for i, lvl in enumerate(levels)}
+    elif a.type == "yes_no":
+        out = {"yes": float(probs.get(TRUE_KEY, 0.0)), "no": float(probs.get(FALSE_KEY, 0.0))}
     else:
         out = {v: float(probs.get(v, 0.0)) for v in a.values}
     total = sum(out.values())

@@ -113,7 +113,7 @@ def test_finetune_export(tmp_path):
     assert len(rows) == 90
     r0 = rows[0]
     assert r0["state"].startswith("Merchant tier:") and "\n\nText: " in r0["state"]
-    assert r0["questions"]["is_bug"]["type"] == "choice" and r0["expected"]["is_bug"] in ("yes", "no")
+    assert r0["questions"]["is_bug"]["type"] == "choice" and r0["expected"]["is_bug"] in ("true", "false")
     assert isinstance(r0["expected"]["urgency"], int)  # scale -> level index
     hold_ids = {json.loads(x)["id"] for x in (tmp_path / "holdout_labels.jsonl").read_text().splitlines()}
     assert len(hold_ids) == 30

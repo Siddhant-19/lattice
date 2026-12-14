@@ -40,19 +40,36 @@ def test_metrics():
     assert ece(np.array([[1.0, 0.0]]), np.array([0])) == 0.0
 
 
-def _probs(conf, correct):
-    return np.array([[c, 1 - c] for c in conf]), np.array([0 if ok else 1 for ok in correct])
+def _rows(spec_rows):
+    """(confidence, true class, predicted class) triples -> (probs, y) for 2 classes."""
+    probs, y = [], []
+    for conf, true, pred in spec_rows:
+        p = [conf, 1 - conf] if pred == 0 else [1 - conf, conf]
+        probs.append(p)
+        y.append(true)
+    return np.array(probs), np.array(y)
 
 
 def test_choose_threshold_statuses():
     t = Targets()
-    p, y = _probs([0.95] * 70 + [0.6] * 30, [True] * 68 + [False] * 2 + [True] * 15 + [False] * 15)
+    # balanced, confident and right on 70% of rows; unsure coin-flips on the rest -> trusted
+    p, y = _rows([(0.95, 0, 0)] * 34 + [(0.95, 1, 1)] * 34 + [(0.95, 0, 1)] * 2 + [(0.6, 0, 0), (0.6, 1, 0)] * 15)
     thr, status, m = choose_threshold(p, y, t)
     assert status == "trusted" and thr > 0.6 and m["coverage"] == 0.7 and m["accepted_accuracy"] > 0.9
-    p, y = _probs([0.95] * 40 + [0.6] * 60, [True] * 34 + [False] * 6 + [True] * 30 + [False] * 30)
+    assert m["balanced_accuracy"] >= 0.75
+    # 85% accurate when confident, 40% coverage -> weak
+    p, y = _rows([(0.95, 0, 0)] * 17 + [(0.95, 1, 1)] * 17 + [(0.95, 0, 1)] * 6 + [(0.6, 0, 0), (0.6, 1, 0)] * 30)
     assert choose_threshold(p, y, t)[1] == "weak"
-    p, y = _probs([0.9] * 100, [True] * 50 + [False] * 50)
+    p, y = _rows([(0.9, 0, 0)] * 50 + [(0.9, 1, 0)] * 50)
     assert choose_threshold(p, y, t)[1] == "failing"
+
+
+def test_always_no_is_not_trusted():
+    """M0 finding: a rare-yes question that always answers 'no' has high accuracy but finds nothing."""
+    p, y = _rows([(0.95, 0, 0)] * 92 + [(0.95, 1, 0)] * 8)
+    thr, status, m = choose_threshold(p, y, Targets())
+    assert m["accepted_accuracy"] == 0.92 and m["balanced_accuracy"] == 0.5
+    assert status == "failing"
 
 
 def test_normalize_and_load_labels(spec, tmp_path):

@@ -305,6 +305,9 @@ def calibrate(file: Path, spec: Path,
               target_accuracy: Annotated[float, typer.Option(help="Accepted accuracy for 'trusted'.")] = 0.90,
               target_coverage: Annotated[float, typer.Option(help="Coverage for 'trusted'.")] = 0.60,
               weak_accuracy: Annotated[float, typer.Option(help="Accepted accuracy for 'weak'.")] = 0.80,
+              target_balanced: Annotated[float, typer.Option(
+                  help="Balanced accuracy for 'trusted' (0.5 = a question that always gives the same answer).")]
+              = 0.75,
               text_col: TextCol = None, id_col: IdCol = None, context_col: CtxCols = None, sheet: Sheet = None,
               backend: BackendOpt = None, device: DeviceOpt = None, as_json: JsonOpt = False) -> None:
     """Measure the model against teacher labels per question; write calibration.json."""
@@ -314,7 +317,7 @@ def calibrate(file: Path, spec: Path,
     ds = _load_ds(file, text_col, id_col, context_col, sheet)
     tagger = _tagger(spec, backend, device)
     targets = Targets(trusted_accuracy=target_accuracy, trusted_coverage=target_coverage,
-                      weak_accuracy=weak_accuracy)
+                      weak_accuracy=weak_accuracy, trusted_balanced=target_balanced)
     rep = do_calibrate(tagger, ds, labels, out=out, targets=targets, disagreements_out=disagreements)
     table = rep.table()
     if as_json:
@@ -322,10 +325,11 @@ def calibrate(file: Path, spec: Path,
         return
     t = Table(title=f"calibration vs {rep.calibration.n_labels} teacher labels",
               caption="acc = raw accuracy · ECE before→after temperature T · τ = confidence threshold · "
-                      "cov = share auto-accepted · acc@τ = accuracy on accepted rows")
+                      "cov = share auto-accepted · acc@τ = accuracy on accepted rows · bal = balanced accuracy "
+                      "(finds each answer, not just the common one)")
     t.add_column("attribute", no_wrap=True)
     t.add_column("status", no_wrap=True)
-    for c in ("n", "acc", "F1", "ECE", "T", "τ", "cov", "acc@τ"):
+    for c in ("n", "acc", "F1", "ECE", "T", "τ", "cov", "acc@τ", "bal"):
         t.add_column(c, justify="right", no_wrap=True)
     colors = {"trusted": "green", "weak": "yellow", "failing": "red", "uncalibrated": "dim"}
 
@@ -336,7 +340,7 @@ def calibrate(file: Path, spec: Path,
         t.add_row(r["attribute"], f"[{colors[r['status']]}]{r['status']}[/]", f(r["n"], "{:.0f}"),
                   f(r["accuracy"]), f(r["macro_f1"]), f"{f(r['ece_before'])}→{f(r['ece_after'])}",
                   f(r["temperature"]), f(r["threshold"]), f(r["coverage"], "{:.0%}"),
-                  f(r["accepted_accuracy"], "{:.0%}"))
+                  f(r["accepted_accuracy"], "{:.0%}"), f(r["balanced_accuracy"]))
     console.print(t)
     for w in rep.warnings:
         console.print(f"[yellow]warning:[/] {escape(w)}")

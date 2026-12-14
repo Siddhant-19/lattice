@@ -19,7 +19,7 @@ import random
 from pathlib import Path
 from typing import Any
 
-from lattice.backends.laya import compile_spec
+from lattice.backends.laya import FALSE_KEY, TRUE_KEY, compile_spec
 from lattice.calibrate import load_labels
 from lattice.data import DataError, Dataset, build_state
 from lattice.spec import Spec
@@ -60,8 +60,13 @@ def export_finetune(spec: Spec, ds: Dataset, labels: str | Path | dict[str, dict
                 v = labels[rid].get(a.id)
                 if v is None:
                     continue
-                # yes_no is a 2-option choice keyed yes/no; scale is a score keyed by level index.
-                expected[a.id] = a.values.index(v) if a.type == "scale" else v
+                # yes_no is a 2-option choice keyed true/false; scale is a score keyed by level index.
+                if a.type == "scale":
+                    expected[a.id] = a.values.index(v)
+                elif a.type == "yes_no":
+                    expected[a.id] = TRUE_KEY if v == "yes" else FALSE_KEY
+                else:
+                    expected[a.id] = v
                 per_q[a.id] = per_q.get(a.id, 0) + 1
             if not expected:
                 continue

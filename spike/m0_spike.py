@@ -4,7 +4,8 @@ Runs a spec over ~200 labelled rows with the real model, measures CPU latency (o
 and batched), then calibrates against the labels and applies the go/no-go rule:
 
     GO if at least half the questions reach >= 85% accepted-accuracy at >= 60% coverage
-    after a temperature fit.
+    after a temperature fit, with balanced accuracy >= 0.75 (so a question that only ever
+    answers "no" cannot pass on accuracy alone).
 
 Usage (needs `pip install -e ".[laya]"` and network access to huggingface.co the first time):
 
@@ -13,7 +14,7 @@ Usage (needs `pip install -e ".[laya]"` and network access to huggingface.co the
         --out docs/m0-spike-results.md
 
 Writes a Markdown report (and a JSON next to it) to paste into docs/m0-spike.md.
-To compare yes/no option wordings, run it again with --yes-desc / --no-desc.
+To compare wordings of the 'false' option, run it again with --no-desc.
 """
 
 from __future__ import annotations
@@ -49,13 +50,10 @@ def main() -> None:
     ap.add_argument("--latency-rows", type=int, default=20)
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--batch-size", type=int, default=16)
-    ap.add_argument("--yes-desc", help="override the yes option description")
-    ap.add_argument("--no-desc", help="override the no option description")
+    ap.add_argument("--no-desc", help="override the description of the 'false' option of yes/no questions")
     ap.add_argument("--out", default="m0-spike-results.md")
     a = ap.parse_args()
 
-    if a.yes_desc:
-        laya_backend.YES_DESC = a.yes_desc
     if a.no_desc:
         laya_backend.NO_DESC = a.no_desc
 
@@ -92,7 +90,7 @@ def main() -> None:
     result = {
         "spec": spec.spec, "rows_labelled": rep.calibration.n_labels, "questions": len(table),
         "device": a.device, "backend": tagger.backend.info(),
-        "yes_desc": laya_backend.YES_DESC, "no_desc": laya_backend.NO_DESC,
+        "no_desc": laya_backend.NO_DESC,
         "load_seconds": round(load_s, 1),
         "latency_single_s": {"median": round(statistics.median(single), 3), "max": round(max(single), 3)},
         "latency_batched_s_per_row": round(batched_per_row, 3),
@@ -108,9 +106,9 @@ def main() -> None:
           f"- Load: {result['load_seconds']} s · real-time tag(): median {result['latency_single_s']['median']} s "
           f"(max {result['latency_single_s']['max']} s) · batched: {result['latency_batched_s_per_row']} s/row "
           f"→ 5,000 rows ≈ {result['est_5000_rows_min']} min",
-          f"- yes/no option wording: `{laya_backend.YES_DESC}` / `{laya_backend.NO_DESC}`",
+          f"- yes/no encoding: `true` = the question's statement, `false` = `{laya_backend.NO_DESC}`",
           f"- **{'GO' if go else 'NO-GO'}**: {passing}/{len(table)} questions reach ≥ 85% accepted-accuracy at "
-          "≥ 60% coverage after temperature fit", "", _markdown(table), ""]
+          "≥ 60% coverage and balanced accuracy ≥ 0.75 after temperature fit", "", _markdown(table), ""]
     md += [f"- warning: {w}" for w in rep.warnings]
     out.write_text("\n".join(md) + "\n")
     print("\n".join(md))

@@ -16,14 +16,19 @@ First release.
   plus a runtime estimate.
 - Data loading for CSV, TSV, XLSX, JSONL, TXT and Parquet; HTML/whitespace cleaning; exact-duplicate
   dedup; `lattice profile` (lengths, context overflow, language mix incl. Hinglish, duplicates, sample).
-- In-process Laya backend (`laya==0.6.0`): yes/no as a two-option `choice` (never `noul`), pinned
+- In-process Laya backend (`laya==0.6.0`): yes/no as a two-option `true`/`false` `choice` with the
+  statement as the `true` option (never `noul`; chosen in the M0 spike), pinned
   reviewed checkpoint revisions, encoder checkpoints only (vega lane off), batched `predict_batch`,
   long-context and chunk + aggregate policies, custom/fine-tuned checkpoints.
 - `Tagger` with `tag()`, `tag_many()`, `preview()`, `tag_file()`; thread-safe model calls.
 - Calibration: stratified teacher sampling (with optional oversampling of predicted "yes"), label
   prompt export, label import (JSONL or filled CSV/XLSX), per-question temperature fit, threshold
-  selection, accuracy / macro-F1 / ECE / coverage, trusted / weak / failing statuses,
+  selection, accuracy / macro-F1 / ECE / coverage / balanced accuracy, trusted / weak / failing statuses
+  (balanced accuracy added after M0 showed rare-"yes" questions passing by always answering "no"),
   disagreements report.
+- M0 spike results in `docs/m0-spike.md`: zero-shot Laya is NO-GO on the example specs (1–3 of 8
+  questions trusted); CPU speed is about 1 s per text for 8 questions. Runtime estimates in
+  `lattice validate` use these measured numbers.
 - Resumable batch runs with atomic checkpoints, progress bar with ETA, run manifest, a gate that
   refuses failing questions unless `--force`.
 - `lattice summary` and `lattice filter`; `--json` on every command that prints results.

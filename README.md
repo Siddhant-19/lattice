@@ -22,8 +22,11 @@ feedback.csv  ──►  lattice  ──►  feedback_tagged.csv
 - **Batch and real time.** `lattice run` backfills thousands of rows (resumable); `Tagger.tag(text)`
   tags each new text as it arrives.
 
-> Status: v0.1.0, an early release. The library, CLI and tests are complete; accuracy on your data
-> is what the calibration step tells you. See [docs/m0-spike.md](docs/m0-spike.md) for the spike to run first.
+> Status: v0.1.0, an early release. The library, CLI and tests are complete. In the M0 spike
+> ([docs/m0-spike.md](docs/m0-spike.md)) base Laya was **not** accurate enough zero-shot on the example
+> data: only 1–3 of 8 questions per spec passed as trusted. Expect to rephrase questions and, for most
+> specs, to fine-tune (see below). The calibration step tells you where you stand on your own data.
+> On a CPU, budget about 1–2 s per text for 8 questions (5,000 rows ≈ 1.5–3 h); a GPU is much faster.
 
 ## Install
 
@@ -116,8 +119,9 @@ derived:                       # rules over other attributes, computed after the
 ```
 
 - `yes_no` (the main type), `choice` (one of N), `scale` (ordered levels).
-- `yes_no` is sent to Laya as a two-option `choice` with keys `yes`/`no`, never as Laya's `noul` type,
-  which can answer a confident "no" on clearly positive text (Laya issue #156).
+- `yes_no` is sent to Laya as a two-option `choice` (`true` = your statement, `false` = "The text
+  does not say this."), never as Laya's `noul` type, which can answer a confident "no" on clearly
+  positive text (Laya issue #156). This encoding was picked in the M0 spike; answers come back as `yes`/`no`.
 - `hint` is shown to the model; `examples` (`[{text, answer}]`) are only used for labelling and
   fine-tuning.
 - `derived` rules use a small, safe expression language: `==`, `!=`, `<`, `>=`, `in`, `and`, `or`,
@@ -154,12 +158,15 @@ oversamples rows the model thinks are "yes", so rare attributes get enough posit
 
 `lattice calibrate` then reports for each question: raw accuracy, macro-F1, expected calibration
 error before and after a temperature fit, the chosen confidence threshold τ, **coverage** (share of
-rows auto-accepted) and **accepted accuracy** (accuracy on those rows), and a status:
+rows auto-accepted), **accepted accuracy** (accuracy on those rows) and **balanced accuracy** (the
+average, over answers, of how often rows with that true answer are answered correctly). Balanced
+accuracy matters when "yes" is rare: a question that always says "no" can be 90% accurate but
+scores 0.5. The status:
 
-| Status | Rule (defaults; change with `--target-accuracy`, `--target-coverage`, `--weak-accuracy`) |
+| Status | Rule (defaults; change with `--target-accuracy`, `--target-coverage`, `--weak-accuracy`, `--target-balanced`) |
 | --- | --- |
-| trusted | accepted accuracy ≥ 90% while auto-accepting ≥ 60% of rows |
-| weak | accepted accuracy ≥ 80% at some useful coverage (≥ 20%) |
+| trusted | accepted accuracy ≥ 90% while auto-accepting ≥ 60% of rows, and balanced accuracy ≥ 0.75 |
+| weak | accepted accuracy ≥ 80% at some useful coverage (≥ 20%), and balanced accuracy ≥ 0.60 |
 | failing | neither: `lattice run` refuses it unless `--force` |
 
 Rows where the teacher and the model disagree go to `disagreements.csv`; read them to spot vague
@@ -209,7 +216,8 @@ The CLI is a thin wrapper over this API.
 ## Real time
 
 Create one `Tagger` per process at start-up and reuse it: loading takes seconds, a call takes
-roughly 0.2–0.5 s per text on a laptop CPU for a 10-question spec (about 160 ms on a T4 GPU).
+about 1 s per text for an 8-question spec on a 4-core CPU (measured in the M0 spike; Laya reports
+about 160 ms on a T4 GPU).
 
 ```python
 tagger = Tagger.from_spec("feedback-v1.yaml", calibration="calibration.json")  # loads now

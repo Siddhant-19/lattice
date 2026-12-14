@@ -47,8 +47,7 @@ class LintIssue:
 def _budget_text(a: Attribute) -> str:
     parts = [a.question, a.hint or ""]
     if a.type == "yes_no":
-        parts += ["yes", "no", "Yes: the text clearly says or shows this.",
-                  "No: the text does not say or show this, or it is not mentioned."]
+        parts += ["true", "false", a.question, "The text does not say this."]
     elif a.type == "choice":
         for k, v in (a.options or {}).items():
             parts += [k, v]
@@ -170,12 +169,16 @@ def lint_spec(spec: Spec, sample_texts: list[str] | None = None) -> list[LintIss
 
 
 def estimate_runtime(spec: Spec, rows: int) -> dict[str, float]:
-    """Rough wall-clock estimates in seconds (from Laya's published latency figures)."""
+    """Rough wall-clock estimates in seconds.
+
+    CPU: measured in the M0 spike on a 4-core cloud CPU, 1.0-2.0 s per text for 8 questions
+    (docs/m0-spike.md). GPU: from Laya's published T4 figures, not yet measured by Lattice.
+    """
     q = len(spec.attributes)
-    cpu_per_row = (0.10 + 0.02 * q, 0.20 + 0.03 * q)  # ~0.3-0.5 s per row for 10 questions
+    cpu_per_row = (0.13 * q, 0.25 * q)
     gpu_per_row = (0.003 + 0.002 * q, 0.01 + 0.006 * q)  # batched T4
     return {
         "cpu_low_s": round(rows * cpu_per_row[0], 1), "cpu_high_s": round(rows * cpu_per_row[1], 1),
         "gpu_low_s": round(rows * gpu_per_row[0], 1), "gpu_high_s": round(rows * gpu_per_row[1], 1),
-        "realtime_cpu_s": round(cpu_per_row[1], 2),
+        "realtime_cpu_s": round(0.14 * q, 2),  # measured median tag(): 1.07 s for 8 questions
     }
