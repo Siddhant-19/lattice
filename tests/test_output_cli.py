@@ -108,9 +108,9 @@ def test_finetune_export(tmp_path):
     spec = Spec.load(EXAMPLES / "feedback" / "feedback-v1.yaml")
     ds = Dataset.load(EXAMPLES / "feedback" / "feedback.csv", text_col="feedback", id_col="ticket_id")
     res = export_finetune(spec, ds, EXAMPLES / "feedback" / "teacher_labels.jsonl", tmp_path, holdout=0.25)
-    assert res["train_rows"] == 90 and res["holdout_rows"] == 30
+    assert res["train_rows"] + res["dropped_duplicates_of_holdout"] == 90 and res["holdout_rows"] == 30
     rows = [json.loads(x) for x in (tmp_path / "finetune_train.jsonl").read_text().splitlines()]
-    assert len(rows) == 90
+    assert len(rows) == res["train_rows"]
     r0 = rows[0]
     assert r0["state"].startswith("Merchant tier:") and "\n\nText: " in r0["state"]
     assert r0["questions"]["is_bug"]["type"] == "choice" and r0["expected"]["is_bug"] in ("true", "false")
@@ -127,3 +127,69 @@ def test_cli_keeps_attribute_ids_in_lint_output(workdir):
                  "    question: The problem would affect a wider set of customers.\n")
     out = ok(["validate", "s.yaml"])
     assert "[wider_impact]" in out
+
+
+def test_finetune_export_holdout_from(tmp_path):
+    from lattice import Dataset, Spec
+
+    d = EXAMPLES / "feedback"
+    spec = Spec.load(d / "feedback-v1.yaml")
+    ds = Dataset.load(d / "feedback.csv", text_col="feedback", id_col="ticket_id")
+    res = export_finetune(spec, ds, d / "all_labels.jsonl", tmp_path, holdout_from=d / "teacher_labels.jsonl")
+    teacher = {json.loads(x)["id"] for x in (d / "teacher_labels.jsonl").read_text().splitlines()}
+    hold = [json.loads(x) for x in (tmp_path / "holdout_labels.jsonl").read_text().splitlines()]
+    assert {h["id"] for h in hold} == teacher and res["holdout_rows"] == 120
+    # no training text duplicates a holdout text (the synthetic examples repeat texts a lot)
+    eval_states = {json.loads(x)["state"] for x in (tmp_path / "finetune_eval.jsonl").read_text().splitlines()}
+    train_states = [json.loads(x)["state"] for x in (tmp_path / "finetune_train.jsonl").read_text().splitlines()]
+    assert len(train_states) == res["train_rows"] > 0 and not set(train_states) & eval_states
+    assert res["train_rows"] + res["dropped_duplicates_of_holdout"] == 180
+    assert res["dropped_duplicates_of_holdout"] > 0
+    assert res["yes_per_question"]["is_bug"] > 0
+    assert any(w.startswith("mentions_multiple_customers:") for w in res["warnings"])
+
+
+def test_finetune_export_everything_held_out_is_an_error(tmp_path):
+    from lattice import Dataset, Spec
+    from lattice.data import DataError
+
+    d = EXAMPLES / "feedback"
+    spec = Spec.load(d / "feedback-v1.yaml")
+    ds = Dataset.load(d / "feedback.csv", text_col="feedback", id_col="ticket_id")
+    with pytest.raises(DataError):
+        export_finetune(spec, ds, d / "teacher_labels.jsonl", tmp_path, holdout_from=d / "teacher_labels.jsonl")
+
+
+def test_finetune_wraps_laya_train(tmp_path, monkeypatch):
+    """finetune() passes the eval file and options to laya.train and removes checkpoint_latest."""
+    import sys
+    import types
+
+    from lattice import Spec
+    from lattice.finetune import eval_table, finetune
+
+    calls = {}
+
+    class TrainConfig:
+        def __init__(self, **kw):
+            self.kw = kw
+
+    def fake_finetune(data, model_dir, output_dir, config=None, device=None):
+        calls.update(data=data, model_dir=model_dir, config=config.kw, device=device)
+        (tmp_path / "out" / "checkpoint_latest").mkdir(parents=True)
+        return {"train_report": {"before": {"accuracy": 0.5}, "after": {"accuracy": 0.9}}}
+
+    mod = types.ModuleType("laya.train")
+    mod.TrainConfig, mod.finetune = TrainConfig, fake_finetune
+    mod.resolve_checkpoint_dir = lambda repo: f"/cache/{repo}"
+    monkeypatch.setitem(sys.modules, "laya", types.ModuleType("laya"))
+    monkeypatch.setitem(sys.modules, "laya.train", mod)
+    ev = tmp_path / "eval.jsonl"
+    ev.write_text('{"state": "x"}\n')
+    spec = Spec.load(EXAMPLES / "feedback" / "feedback-v1.yaml")
+    summary_ = finetune(spec, tmp_path / "train.jsonl", tmp_path / "out", epochs=2, device="cuda",
+                        eval_jsonl=ev, micro_batch=4)
+    assert calls["model_dir"] == "/cache/convaiinnovations/laya" and calls["device"] == "cuda"
+    assert calls["config"] == {"epochs": 2, "micro_batch": 4, "eval_data": str(ev)}
+    assert not (tmp_path / "out" / "checkpoint_latest").exists()
+    assert eval_table(summary_) == [("accuracy", 0.5, 0.9)]

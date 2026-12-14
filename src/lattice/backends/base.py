@@ -44,7 +44,7 @@ def make_backend(spec: Spec, name: str | None = None, **kwargs: Any) -> Backend:
         from lattice.backends.laya import LayaBackend
 
         cfg = spec.backend
-        return LayaBackend(checkpoint=kwargs.pop("checkpoint", cfg.checkpoint),
+        return LayaBackend(checkpoint=kwargs.pop("checkpoint", spec.resolved_checkpoint()),
                            revision=kwargs.pop("revision", cfg.revision),
                            device=kwargs.pop("device", cfg.device),
                            batch_size=kwargs.pop("batch_size", cfg.batch_size), **kwargs)

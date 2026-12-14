@@ -86,3 +86,23 @@ def test_expr_unknown_names():
         compile_expr("zzz == 1")({"a": 1})
     with pytest.raises(ExprError, match="parse"):
         compile_expr("a ==")
+
+
+def test_relative_checkpoint_resolves_against_spec_folder(tmp_path):
+    from lattice.backends.base import make_backend
+
+    d = tmp_path / "bundle"
+    d.mkdir()
+    (d / "s.yaml").write_text("spec: x-ft\nbackend:\n  checkpoint: ./ckpt\nattributes:\n  - id: a\n    type: yes_no\n"
+                              "    question: The text says a.\n")
+    s = Spec.load(d / "s.yaml")
+    assert s.backend.checkpoint == "./ckpt" and s.resolved_checkpoint() == str((d / "ckpt").resolve())
+    moved = tmp_path / "elsewhere"
+    (d).rename(moved)
+    s2 = Spec.load(moved / "s.yaml")
+    assert s2.hash() == s.hash() and s2 == s  # moving the folder keeps the hash, so the calibration
+    assert s2.resolved_checkpoint() == str((moved / "ckpt").resolve())
+    assert make_backend(s2).checkpoint == s2.resolved_checkpoint()
+    hub = Spec.from_dict({"spec": "y", "backend": {"checkpoint": "me/laya-ft"},
+                          "attributes": [{"id": "a", "type": "yes_no", "question": "The text says a."}]})
+    assert hub.resolved_checkpoint() == "me/laya-ft"

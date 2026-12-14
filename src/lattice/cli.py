@@ -486,6 +486,9 @@ def finetune_export(file: Path, spec: Path,
                     labels: Annotated[Path, typer.Option("--labels", "-l")],
                     holdout: Annotated[float, typer.Option(help="Share of labelled rows kept for recalibration.")]
                     = 0.3,
+                    holdout_from: Annotated[Path | None, typer.Option(
+                        "--holdout-from", help="Use exactly the ids in this labels file as the holdout "
+                        "(e.g. the teacher sample the base model was calibrated on). Overrides --holdout.")] = None,
                     out_dir: Annotated[Path, typer.Option("--out-dir", "-o")] = Path("."),
                     seed: int = 0, text_col: TextCol = None, id_col: IdCol = None, context_col: CtxCols = None,
                     sheet: Sheet = None) -> None:
@@ -494,30 +497,62 @@ def finetune_export(file: Path, spec: Path,
     from lattice.spec import Spec
 
     ds = _load_ds(file, text_col, id_col, context_col, sheet)
-    res = export_finetune(Spec.load(spec), ds, labels, out_dir, holdout=holdout, seed=seed)
-    console.print(f"wrote [bold]{res['train']}[/] ({res['train_rows']} rows) and [bold]{res['holdout']}[/] "
-                  f"({res['holdout_rows']} rows)")
-    console.print(f"next: [cyan]lattice finetune {spec} --train {res['train']} --out ./ft-checkpoint[/]")
+    res = export_finetune(Spec.load(spec), ds, labels, out_dir, holdout=holdout, seed=seed,
+                          holdout_from=holdout_from)
+    console.print(f"wrote [bold]{res['train']}[/] ({res['train_rows']} rows), [bold]{res['eval']}[/] and "
+                  f"[bold]{res['holdout']}[/] ({res['holdout_rows']} rows)")
+    for w in res["warnings"]:
+        console.print(f"[yellow]warning:[/] {escape(w)}")
+    console.print(f"next (on a GPU): [cyan]lattice finetune {spec} --train {res['train']} --eval {res['eval']} "
+                  "--out ./ft-checkpoint[/]")
 
 
 @app.command()
 @_handle_errors
 def finetune(spec: Path, train: Annotated[Path, typer.Option("--train", help="finetune_train.jsonl")],
              out: Annotated[Path, typer.Option("--out", "-o", help="Directory for the new checkpoint.")],
+             eval_file: Annotated[Path | None, typer.Option(
+                 "--eval", help="finetune_eval.jsonl: report before/after on rows never trained on.")] = None,
              epochs: int = 4, base: Annotated[str | None, typer.Option(help="Base checkpoint (Hub id or dir).")]
-             = None, device: DeviceOpt = None) -> None:
+             = None, device: DeviceOpt = None,
+             micro_batch: Annotated[int, typer.Option(help="Rows per forward pass; lower it on out-of-memory.")]
+             = 8,
+             grad_accum: Annotated[int, typer.Option(help="Micro-batches per optimizer update.")] = 8,
+             encoder_lr: float = 2.5e-5,
+             checkpoint_ref: Annotated[str | None, typer.Option(
+                 "--checkpoint-ref", help="What the new spec's backend.checkpoint should say, e.g. a Hub id "
+                 "you will upload to. Default: --out as a path relative to the spec's folder (./ or ../), so "
+                 "the spec, its calibration and the checkpoint can move together.")]
+             = None,
+             keep_latest: Annotated[bool, typer.Option(help="Keep Laya's per-epoch checkpoint_latest/ copy.")]
+             = False) -> None:
     """Fine-tune Laya on the exported labels and write <spec>-ft.yaml pointing at the new checkpoint."""
+    from lattice.finetune import eval_table, spec_with_checkpoint
     from lattice.finetune import finetune as do_finetune
-    from lattice.finetune import spec_with_checkpoint
     from lattice.spec import Spec
 
     s = Spec.load(spec)
-    summary_ = do_finetune(s, train, out, base=base, epochs=epochs, device=device or "auto")
-    new = spec_with_checkpoint(s, str(out.resolve()))
+    summary_ = do_finetune(s, train, out, base=base, epochs=epochs, device=device or "auto", eval_jsonl=eval_file,
+                           keep_latest=keep_latest, micro_batch=micro_batch, grad_accum=grad_accum,
+                           encoder_lr=encoder_lr)
     new_path = spec.with_name(spec.stem + "-ft" + spec.suffix)
+    if checkpoint_ref is None:
+        rel = Path(os.path.relpath(out.resolve(), new_path.resolve().parent)).as_posix()
+        checkpoint_ref = rel if rel.startswith("../") else "./" + rel
+    new = spec_with_checkpoint(s, checkpoint_ref)
     new.save(new_path)
-    console.print(f"checkpoint: [bold]{out}[/] · spec: [bold]{new_path}[/]")
-    console.print(json.dumps(summary_, indent=2, default=str)[:2000])
+    (out / "lattice_finetune_summary.json").write_text(json.dumps(summary_, indent=2, default=str), encoding="utf-8")
+    rows = eval_table(summary_)
+    if rows:
+        rep = summary_.get("train_report") or {}
+        t = Table(title=f"laya.train: {rep.get('eval_items', '?')} items, {rep.get('eval_mode', '')}")
+        for c in ("metric", "before", "after"):
+            t.add_column(c, justify="right" if c != "metric" else "left")
+        for m, b, a in rows:
+            t.add_row(m, "-" if b is None else f"{b:.3f}", "-" if a is None else f"{a:.3f}")
+        console.print(t)
+    console.print(f"checkpoint: [bold]{out}[/] · spec: [bold]{new_path}[/] (backend.checkpoint: "
+                  f"{escape(new.backend.checkpoint or '')})")
     console.print(f"next: recalibrate on the holdout: [cyan]lattice calibrate <data> {new_path} "
                   "--labels holdout_labels.jsonl[/]")
 

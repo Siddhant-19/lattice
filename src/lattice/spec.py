@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
 AttrType = Literal["yes_no", "choice", "scale"]
 Language = Literal["auto", "en", "multilingual"]
@@ -103,6 +103,7 @@ class BackendConfig(BaseModel):
 
 class Spec(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    _source_dir: Path | None = PrivateAttr(default=None)
 
     spec: str = Field(description="Spec name and version, e.g. feedback-v1")
     description: str | None = None
@@ -135,7 +136,25 @@ class Spec(BaseModel):
             raise SpecError(f"spec file not found: {p}") from e
         except yaml.YAMLError as e:
             raise SpecError(f"{p}: invalid YAML: {e}") from e
-        return cls.from_dict(data, source=str(p))
+        spec = cls.from_dict(data, source=str(p))
+        spec._source_dir = p.resolve().parent
+        return spec
+
+    def __eq__(self, other: object) -> bool:  # content only; ignores where the spec was loaded from
+        return isinstance(other, Spec) and self.model_dump() == other.model_dump()
+
+    __hash__ = None  # type: ignore[assignment]
+
+    def resolved_checkpoint(self) -> str | None:
+        """backend.checkpoint, with a `./` or `../` path resolved against the spec file's folder.
+
+        A relative checkpoint keeps a spec (and its hash, so its calibration) valid when the spec
+        and checkpoint folder move together, e.g. from a Colab run to a laptop.
+        """
+        ck = self.backend.checkpoint
+        if ck and ck.startswith(("./", "../", ".\\", "..\\")) and self._source_dir is not None:
+            return str((self._source_dir / ck).resolve())
+        return ck
 
     @classmethod
     def from_dict(cls, data: Any, source: str = "<dict>") -> Spec:

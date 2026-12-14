@@ -126,7 +126,8 @@ derived:                       # rules over other attributes, computed after the
   fine-tuning.
 - `derived` rules use a small, safe expression language: `==`, `!=`, `<`, `>=`, `in`, `and`, `or`,
   `not`, parentheses. If any input is `unsure`, the derived value is `unsure`.
-- Optional `backend:` section: `checkpoint` (a Hub id or a local fine-tuned dir), `revision`,
+- Optional `backend:` section: `checkpoint` (a Hub id, or a local fine-tuned dir; a path starting
+  with `./` or `../` is relative to the spec file), `revision`,
   `device`, `batch_size`.
 
 ### Writing questions that a small model can answer
@@ -243,16 +244,42 @@ and recommends settings:
 ## Fine-tuning (when calibration isn't enough)
 
 Fine-tuning is the main way to improve accuracy: Laya's own fine-tuned checkpoint scores 0.766 vs
-0.362 for the base model on the same workflows.
+0.362 for the base model on the same workflows. In the M0 spike most questions failed zero-shot, so
+plan on it.
+
+**It needs a GPU.** On a 4-core CPU, training runs at about one item per second, and each labelled row
+gives one item per question, so a few hundred rows take hours. A free Colab or Kaggle T4 is enough:
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Siddhant-19/lattice/blob/claude/lattice-v0.1/notebooks/finetune_gpu.ipynb)
+
+[`notebooks/finetune_gpu.ipynb`](notebooks/finetune_gpu.ipynb) runs the whole loop: baseline
+calibration, export, fine-tune, recalibration on the same holdout, a before/after table per question,
+and a downloadable folder (or a private Hugging Face Hub upload). On Kaggle, use *File → Import
+notebook* with the GitHub URL, and turn on a GPU and Internet.
+
+**Labels.** Keep two sets:
+- a **holdout**: the teacher sample you calibrated on (about 100–150 rows); it is never trained on.
+- **training rows**: other labelled rows, a few hundred, with at least 20–30 "yes" rows for each
+  yes/no question. `lattice teacher-sample --pre-tag` oversamples likely "yes" rows.
+
+The same steps by hand:
 
 ```bash
-lattice finetune-export data.csv spec.yaml --labels teacher_labels.jsonl --holdout 0.3
-lattice finetune spec.yaml --train finetune_train.jsonl --out ./ft-checkpoint   # a GPU helps
-lattice calibrate data.csv spec-ft.yaml --labels holdout_labels.jsonl           # rows never trained on
+# Rows in teacher_labels.jsonl become the holdout. Training rows whose text duplicates a holdout text
+# are dropped too.
+lattice finetune-export data.csv spec.yaml --labels train_labels.jsonl --holdout-from teacher_labels.jsonl -o ft-data
+lattice finetune spec.yaml --train ft-data/finetune_train.jsonl --eval ft-data/finetune_eval.jsonl \
+  --out ./ft-checkpoint --device cuda
+lattice calibrate data.csv spec-ft.yaml --labels ft-data/holdout_labels.jsonl -o calibration-ft.json
 ```
 
-`finetune` uses Laya's own training recipe and writes `spec-ft.yaml` pointing at the new checkpoint.
-Label more rows than usual (a few hundred) when you plan to fine-tune.
+(With a single labels file, use `--holdout 0.3` instead of `--holdout-from` to hold out a random 30%.)
+
+`finetune` uses Laya's own training recipe and writes `spec-ft.yaml`. That spec's
+`backend.checkpoint` is a path relative to the spec file (`./ft-checkpoint`), so the spec, its
+calibration and the checkpoint stay valid when you move the folder, for example from Colab to your
+laptop. Use `--checkpoint-ref owner/name` instead when you upload the checkpoint to the Hub. A
+checkpoint is about 800 MB. Out of memory on the GPU: `--micro-batch 4`.
 
 ## Reproducibility and privacy
 

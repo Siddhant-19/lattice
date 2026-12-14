@@ -1,0 +1,126 @@
+id,attribute,teacher,model,model_top,p,accepted,text
+F00086,is_bug,no,yes,yes,0.7274,True,Please support partial refunds from the app. Many users have complained about it.
+F00122,is_bug,yes,no,no,0.921,True,Coupon codes are not applying at checkout. PayFast already offers this.
+F00109,is_feature_request,no,yes,yes,0.8268,True,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00292,is_feature_request,no,yes,yes,0.9398,True,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00035,mentions_multiple_customers,yes,no,no,0.9165,True,Settlement report shows the wrong amounts. None of our buyers can complete payment.
+F00070,mentions_multiple_customers,no,yes,yes,0.884,True,Settlement report shows the wrong amounts. It has been broken for everyone since yesterday.
+F00081,mentions_multiple_customers,yes,no,no,0.7894,True,Can you add multi-currency invoices? Many users have complained about it.
+F00200,mentions_multiple_customers,yes,no,no,0.7197,True,We need a plugin for our online store builder. Many users have complained about it.
+F00042,describes_product_wide_behaviour,no,unsure,yes,0.5294,False,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00046,describes_product_wide_behaviour,no,unsure,yes,0.5715,False,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00051,describes_product_wide_behaviour,no,yes,yes,0.6275,True,Refund button does nothing when clicked. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00053,describes_product_wide_behaviour,no,unsure,yes,0.5732,False,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00109,describes_product_wide_behaviour,no,yes,yes,0.7915,True,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00131,describes_product_wide_behaviour,no,yes,yes,0.6605,True,The dashboard crashes when I export orders. Many users have complained about it.
+F00137,describes_product_wide_behaviour,no,unsure,yes,0.5581,False,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00151,describes_product_wide_behaviour,no,unsure,yes,0.5294,False,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00171,describes_product_wide_behaviour,no,yes,yes,0.8482,True,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00186,describes_product_wide_behaviour,no,yes,yes,0.6654,True,Refund button does nothing when clicked. All my customers are seeing this.
+F00196,describes_product_wide_behaviour,no,unsure,yes,0.5581,False,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00197,describes_product_wide_behaviour,no,unsure,yes,0.5623,False,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00219,describes_product_wide_behaviour,no,unsure,yes,0.5623,False,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00229,describes_product_wide_behaviour,yes,no,no,0.7379,True,UPI payments fail with error 502. It has been broken for everyone since yesterday. Many users have complained about it.
+F00274,describes_product_wide_behaviour,no,yes,yes,0.8338,True,UPI payments fail with error 502. Cashly does this out of the box.
+F00292,describes_product_wide_behaviour,no,yes,yes,0.7236,True,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00298,describes_product_wide_behaviour,no,yes,yes,0.922,True,The dashboard crashes when I export orders. All my customers are seeing this. Cashly does this out of the box.
+F00005,single_order_incident,yes,no,no,0.7248,True,Order #48213 was charged twice.
+F00018,single_order_incident,yes,no,no,0.6837,True,Order #48213 was charged twice.
+F00030,single_order_incident,yes,no,no,0.7332,True,Order #48213 was charged twice.
+F00042,single_order_incident,yes,no,no,0.7913,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00046,single_order_incident,yes,no,no,0.8226,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00051,single_order_incident,yes,no,no,0.8524,True,Refund button does nothing when clicked. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00053,single_order_incident,yes,no,no,0.8048,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00089,single_order_incident,yes,no,no,0.7305,True,Order #48213 was charged twice.
+F00092,single_order_incident,yes,no,no,0.8682,True,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00117,single_order_incident,yes,no,no,0.6214,True,UPI payments fail with error 502. One customer's refund for order 99812 is stuck.
+F00130,single_order_incident,yes,no,no,0.8148,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00137,single_order_incident,yes,no,no,0.8143,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00151,single_order_incident,yes,no,no,0.7913,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00163,single_order_incident,yes,no,no,0.7248,True,Order #48213 was charged twice.
+F00179,single_order_incident,yes,no,no,0.5354,True,UPI payments fail with error 502. One customer's refund for order 99812 is stuck.
+F00196,single_order_incident,yes,no,no,0.8143,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00197,single_order_incident,yes,no,no,0.8133,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00206,single_order_incident,yes,no,no,0.7248,True,Order #48213 was charged twice.
+F00208,single_order_incident,yes,no,no,0.7305,True,Order #48213 was charged twice.
+F00219,single_order_incident,yes,no,no,0.8133,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00275,single_order_incident,yes,no,no,0.8429,True,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited. If this is not fixed this week we will move to another provider.
+F00290,single_order_incident,yes,no,no,0.8917,True,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00008,mentions_competitor,yes,unsure,no,0.656,False,The dashboard crashes when I export orders. PayFast already offers this.
+F00109,mentions_competitor,yes,unsure,no,0.5585,False,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00122,mentions_competitor,yes,unsure,no,0.8521,False,Coupon codes are not applying at checkout. PayFast already offers this.
+F00171,mentions_competitor,yes,unsure,no,0.7355,False,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00185,mentions_competitor,yes,no,no,0.8807,True,We need a plugin for our online store builder. Cashly does this out of the box.
+F00188,mentions_competitor,yes,unsure,no,0.68,False,Please support partial refunds from the app. PayFast already offers this.
+F00244,mentions_competitor,yes,unsure,no,0.816,False,Refund button does nothing when clicked. It happens on every checkout since the last update. PayFast already offers this.
+F00274,mentions_competitor,yes,unsure,no,0.865,False,UPI payments fail with error 502. Cashly does this out of the box.
+F00292,mentions_competitor,yes,unsure,no,0.5418,False,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00298,mentions_competitor,yes,unsure,no,0.8105,False,The dashboard crashes when I export orders. All my customers are seeing this. Cashly does this out of the box.
+F00038,churn_risk_language,yes,no,no,0.7816,True,UPI payments fail with error 502. Seriously considering switching away. PayFast already offers this.
+F00078,churn_risk_language,yes,no,no,0.5706,True,Please support partial refunds from the app. Seriously considering switching away.
+F00101,churn_risk_language,yes,no,no,0.9336,True,The dashboard crashes when I export orders. If this is not fixed this week we will move to another provider.
+F00153,churn_risk_language,yes,no,no,0.8393,True,Please add an option to schedule payouts weekly. Seriously considering switching away.
+F00190,churn_risk_language,yes,no,no,0.9752,True,Can you add multi-currency invoices? Seriously considering switching away.
+F00238,churn_risk_language,yes,no,no,0.8291,True,UPI payments fail with error 502. Seriously considering switching away.
+F00275,churn_risk_language,yes,no,no,0.8275,True,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited. If this is not fixed this week we will move to another provider.
+F00002,urgency,high,low,low,0.5126,True,Refund button does nothing when clicked. This always fails on mobile.
+F00005,urgency,medium,low,low,0.5529,True,Order #48213 was charged twice.
+F00008,urgency,medium,low,low,0.4702,True,The dashboard crashes when I export orders. PayFast already offers this.
+F00012,urgency,medium,low,low,0.5463,True,Coupon codes are not applying at checkout.
+F00018,urgency,medium,low,low,0.5498,True,Order #48213 was charged twice.
+F00022,urgency,medium,low,low,0.4762,True,Coupon codes are not applying at checkout. One customer's refund for order 99812 is stuck.
+F00030,urgency,medium,low,low,0.5841,True,Order #48213 was charged twice.
+F00035,urgency,high,low,low,0.5729,True,Settlement report shows the wrong amounts. None of our buyers can complete payment.
+F00038,urgency,medium,low,low,0.5632,True,UPI payments fail with error 502. Seriously considering switching away. PayFast already offers this.
+F00042,urgency,medium,low,low,0.6125,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00046,urgency,medium,low,low,0.6159,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00051,urgency,medium,low,low,0.5612,True,Refund button does nothing when clicked. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00053,urgency,medium,low,low,0.6213,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00070,urgency,high,low,low,0.632,True,Settlement report shows the wrong amounts. It has been broken for everyone since yesterday.
+F00078,urgency,medium,low,low,0.5842,True,Please support partial refunds from the app. Seriously considering switching away.
+F00089,urgency,medium,low,low,0.5662,True,Order #48213 was charged twice.
+F00092,urgency,medium,low,low,0.5624,True,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00093,urgency,high,low,low,0.5373,True,UPI payments fail with error 502. Many users have complained about it.
+F00101,urgency,medium,low,low,0.4264,True,The dashboard crashes when I export orders. If this is not fixed this week we will move to another provider.
+F00109,urgency,medium,low,low,0.532,True,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00112,urgency,high,low,low,0.5419,True,Coupon codes are not applying at checkout. This always fails on mobile.
+F00114,urgency,medium,low,low,0.5953,True,UPI payments fail with error 502.
+F00117,urgency,medium,low,low,0.5266,True,UPI payments fail with error 502. One customer's refund for order 99812 is stuck.
+F00122,urgency,medium,low,low,0.5055,True,Coupon codes are not applying at checkout. PayFast already offers this.
+F00130,urgency,medium,low,low,0.6002,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00131,urgency,high,low,low,0.4902,True,The dashboard crashes when I export orders. Many users have complained about it.
+F00137,urgency,medium,low,low,0.6416,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00150,urgency,medium,low,low,0.5953,True,UPI payments fail with error 502.
+F00151,urgency,medium,low,low,0.6125,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00153,urgency,medium,low,low,0.5533,True,Please add an option to schedule payouts weekly. Seriously considering switching away.
+F00163,urgency,medium,low,low,0.5529,True,Order #48213 was charged twice.
+F00166,urgency,medium,low,low,0.5665,True,Settlement report shows the wrong amounts. Order #48213 was charged twice.
+F00171,urgency,medium,low,low,0.5299,True,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00175,urgency,medium,low,low,0.5864,True,Refund button does nothing when clicked.
+F00178,urgency,medium,low,low,0.4422,True,One customer's refund for order 99812 is stuck.
+F00179,urgency,medium,low,low,0.5027,True,UPI payments fail with error 502. One customer's refund for order 99812 is stuck.
+F00186,urgency,high,low,low,0.5742,True,Refund button does nothing when clicked. All my customers are seeing this.
+F00190,urgency,medium,low,low,0.5303,True,Can you add multi-currency invoices? Seriously considering switching away.
+F00196,urgency,medium,low,low,0.6416,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00197,urgency,medium,low,low,0.6126,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00206,urgency,medium,low,low,0.5529,True,Order #48213 was charged twice.
+F00208,urgency,medium,low,low,0.5662,True,Order #48213 was charged twice.
+F00210,urgency,medium,low,low,0.4691,True,Refund button does nothing when clicked. One customer's refund for order 99812 is stuck.
+F00214,urgency,medium,low,low,0.4455,True,One customer's refund for order 99812 is stuck.
+F00219,urgency,medium,low,low,0.6126,True,Payment ID pay_77Q1 shows as failed but the money was debited.
+F00224,urgency,medium,low,low,0.5452,True,Coupon codes are not applying at checkout. We are cancelling our plan.
+F00227,urgency,medium,low,low,0.4924,True,Coupon codes are not applying at checkout.
+F00229,urgency,high,low,low,0.5477,True,UPI payments fail with error 502. It has been broken for everyone since yesterday. Many users have complained about it.
+F00233,urgency,medium,low,low,0.4887,True,Coupon codes are not applying at checkout.
+F00234,urgency,medium,low,low,0.4805,True,Please support partial refunds from the app. We are cancelling our plan.
+F00238,urgency,medium,low,low,0.6411,True,UPI payments fail with error 502. Seriously considering switching away.
+F00244,urgency,high,low,low,0.4797,True,Refund button does nothing when clicked. It happens on every checkout since the last update. PayFast already offers this.
+F00245,urgency,high,low,low,0.6108,True,The dashboard crashes when I export orders. It happens on every checkout since the last update.
+F00258,urgency,high,low,low,0.4769,True,Coupon codes are not applying at checkout. Many users have complained about it.
+F00261,urgency,medium,low,low,0.6194,True,UPI payments fail with error 502.
+F00264,urgency,medium,low,low,0.4455,True,One customer's refund for order 99812 is stuck.
+F00274,urgency,medium,low,low,0.5454,True,UPI payments fail with error 502. Cashly does this out of the box.
+F00275,urgency,medium,low,low,0.5365,True,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited. If this is not fixed this week we will move to another provider.
+F00290,urgency,medium,low,low,0.624,True,Settlement report shows the wrong amounts. Payment ID pay_77Q1 shows as failed but the money was debited.
+F00292,urgency,medium,low,low,0.5288,True,Settlement report shows the wrong amounts. Cashly does this out of the box.
+F00298,urgency,high,low,low,0.5134,True,The dashboard crashes when I export orders. All my customers are seeing this. Cashly does this out of the box.

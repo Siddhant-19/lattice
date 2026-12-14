@@ -32,7 +32,7 @@ To compare yes/no encodings (raw accuracy and macro-F1, no calibration) on the f
 
 ```bash
 python spike/compare_yes_no_encodings.py feedback feedback ticket_id 60
-python spike/compare_yes_no_encodings.py reviews review_text review_id 60
+python spike/compare_yes_no_encodings.py reviews review review_id 60
 ```
 
 ## Decisions M0 settles

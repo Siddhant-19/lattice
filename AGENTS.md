@@ -70,6 +70,8 @@ Run these in order. Steps marked **ASK** need the user.
    `derived` rule. A changed spec needs recalibrating: the calibration is tied to the spec hash.
    Bump the `spec:` version when you change questions. After one or two rounds, **ASK** the user
    whether to drop, keep (with `--force`, answers flagged for review), or fine-tune what still fails.
+   Fine-tuning needs a GPU: point the user to `notebooks/finetune_gpu.ipynb` (Colab/Kaggle) rather than
+   running `lattice finetune` on a CPU.
 
 9. **Run.**
    `lattice run <file> spec.yaml --calibration calibration.json --text-col <col> [--id-col <col>]`
@@ -122,4 +124,4 @@ and fine-tuning only; the model never sees them.
 | `teacher_labels.jsonl` | you or the user | the labels |
 | `calibration.json`, `disagreements.csv` | `calibrate` | per-question temperature, threshold, status; mismatches |
 | `<input>_tagged.<ext>`, `<input>_tagged.run_manifest.json` | `run` | the enriched file; versions, counts, timings |
-| `finetune_train.jsonl`, `holdout_labels.jsonl` | `finetune-export` | training data in Laya's format; holdout labels |
+| `finetune_train.jsonl`, `finetune_eval.jsonl`, `holdout_labels.jsonl` | `finetune-export` | training and holdout rows in Laya's format; holdout labels for `calibrate` |

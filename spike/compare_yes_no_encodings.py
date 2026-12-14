@@ -3,7 +3,7 @@
 Usage (from the repo root, with the `laya` extra installed):
 
     python spike/compare_yes_no_encodings.py feedback feedback ticket_id 60
-    python spike/compare_yes_no_encodings.py reviews review_text review_id 60
+    python spike/compare_yes_no_encodings.py reviews review review_id 60
 
 Results from M0 are in docs/m0-spike.md. Variant G is what Lattice ships.
 """

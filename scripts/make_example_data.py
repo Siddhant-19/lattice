@@ -3,6 +3,11 @@
 Each text is assembled from phrases whose attribute answers are known, so the examples ship with
 correct teacher labels and the whole calibrate -> run walkthrough works out of the box.
 
+- teacher_labels.jsonl: a 120-row teacher sample (what calibration uses).
+- all_labels.jsonl: labels for every row, for the fine-tuning demo (train on the rows outside the
+  teacher sample, recalibrate on the teacher sample). The texts reuse a small phrase pool, so
+  fine-tuned scores on these examples are optimistic; real data is the real test.
+
     python scripts/make_example_data.py
 """
 
@@ -154,6 +159,9 @@ def write(name: str, df: pd.DataFrame, labels: list[dict], n_labels: int, rng: r
     with open(d / "teacher_labels.jsonl", "w", encoding="utf-8") as f:
         for i in chosen:
             f.write(json.dumps(labels[i], ensure_ascii=False) + "\n")
+    with open(d / "all_labels.jsonl", "w", encoding="utf-8") as f:
+        for lab in labels:
+            f.write(json.dumps(lab, ensure_ascii=False) + "\n")
     print(f"examples/{name}: {len(df)} rows, {n_labels} teacher labels")
 
 
