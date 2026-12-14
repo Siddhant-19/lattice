@@ -1,0 +1,9 @@
+question,status before,status after,acc@τ before,acc@τ after,coverage before,coverage after,balanced before,balanced after
+is_bug,trusted,trusted,0.9029,1.0,0.8583,1.0,0.9011,1.0
+is_feature_request,failing,trusted,0.7917,1.0,1.0,1.0,0.6212,1.0
+mentions_multiple_customers,trusted,trusted,0.9151,1.0,0.8833,1.0,0.9526,1.0
+describes_product_wide_behaviour,weak,trusted,0.8406,1.0,0.575,1.0,0.9154,1.0
+single_order_incident,trusted,trusted,0.9009,1.0,0.925,1.0,0.7609,1.0
+mentions_competitor,failing,trusted,0.9083,0.9917,1.0,1.0,0.5409,0.9954
+churn_risk_language,weak,trusted,0.916,1.0,0.9917,1.0,0.607,1.0
+urgency,failing,trusted,0.225,1.0,1.0,1.0,0.1837,1.0

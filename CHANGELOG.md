@@ -34,14 +34,17 @@ First release.
 - `lattice summary` and `lattice filter`; `--json` on every command that prints results.
 - `lattice frame` with `feedback`, `reviews` and `custom` templates and an LLM framing prompt.
 - Fine-tune loop: `lattice finetune-export` (Laya training format, a random or fixed `--holdout-from`
-  holdout, training rows that duplicate a holdout text dropped, warnings for questions with < 20
+  holdout, training rows whose text duplicates a holdout text dropped whatever their context fields,
+  warnings for questions with < 20
   "yes" rows) and `lattice finetune` (`--eval` for Laya's before/after report on the holdout,
   `--micro-batch`, `--grad-accum`, `--checkpoint-ref`; removes Laya's per-epoch copy).
 - `notebooks/finetune_gpu.ipynb`: the fine-tune loop on a free Colab or Kaggle GPU, with a
   before/after comparison per question and a downloadable bundle or Hub upload.
 - A spec's `backend.checkpoint` starting with `./` or `../` resolves against the spec file's folder,
   so a fine-tuned spec, its calibration and its checkpoint can move together.
-- `examples/*/all_labels.jsonl`: labels for every example row, for the fine-tuning demo.
+- `examples/*/all_labels.jsonl`: labels for every example row, for the fine-tuning demo. First full run
+  recorded in `docs/finetune-example-run.md` (pipeline check only: the example holdout reuses training
+  sentences).
 - Examples with synthetic labelled data (`examples/reviews`, `examples/feedback`) and a FastAPI
   real-time example; `AGENTS.md` for coding agents; M0 spike script; CI with a fake backend and a
   scheduled real-model smoke test.

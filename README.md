@@ -254,7 +254,9 @@ gives one item per question, so a few hundred rows take hours. A free Colab or K
 
 [`notebooks/finetune_gpu.ipynb`](notebooks/finetune_gpu.ipynb) runs the whole loop: baseline
 calibration, export, fine-tune, recalibration on the same holdout, a before/after table per question,
-and a downloadable folder (or a private Hugging Face Hub upload). On Kaggle, use *File → Import
+and a downloadable folder (or a private Hugging Face Hub upload). A run on the shipped example only checks the
+pipeline: its texts reuse training sentences, so scores there are near 100%
+([docs/finetune-example-run.md](docs/finetune-example-run.md)). On Kaggle, use *File → Import
 notebook* with the GitHub URL, and turn on a GPU and Internet.
 
 **Labels.** Keep two sets:

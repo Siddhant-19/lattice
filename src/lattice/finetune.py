@@ -101,9 +101,9 @@ def export_finetune(spec: Spec, ds: Dataset, labels: str | Path | dict[str, dict
         return {"state": build_state(texts[i], contexts[i]),
                 "questions": {k: questions[k] for k in expected}, "expected": expected}
 
-    # A training row with the same text and context as a holdout row would leak the answer into the
-    # recalibration, so it is dropped (and counted).
-    hold_states = {build_state(texts[pos[r]], contexts[pos[r]]) for r in hold}
+    # A training row with the same text as a holdout row (whatever its context fields) would leak the
+    # answer into the recalibration, so it is dropped (and counted).
+    hold_texts = {texts[pos[r]].strip().casefold() for r in hold}
     per_q: dict[str, int] = {}
     yes_per_q: dict[str, int] = {}
     n_train = n_overlap = 0
@@ -112,7 +112,7 @@ def export_finetune(spec: Spec, ds: Dataset, labels: str | Path | dict[str, dict
             row = laya_row(rid)
             if row is None:
                 continue
-            if row["state"] in hold_states:
+            if texts[pos[rid]].strip().casefold() in hold_texts:
                 n_overlap += 1
                 continue
             n_train += 1

@@ -140,9 +140,12 @@ def test_finetune_export_holdout_from(tmp_path):
     hold = [json.loads(x) for x in (tmp_path / "holdout_labels.jsonl").read_text().splitlines()]
     assert {h["id"] for h in hold} == teacher and res["holdout_rows"] == 120
     # no training text duplicates a holdout text (the synthetic examples repeat texts a lot)
-    eval_states = {json.loads(x)["state"] for x in (tmp_path / "finetune_eval.jsonl").read_text().splitlines()}
-    train_states = [json.loads(x)["state"] for x in (tmp_path / "finetune_train.jsonl").read_text().splitlines()]
-    assert len(train_states) == res["train_rows"] > 0 and not set(train_states) & eval_states
+    def text(line):  # the text without its context fields
+        return json.loads(line)["state"].split("\n\nText: ", 1)[1]
+
+    eval_texts = {text(x) for x in (tmp_path / "finetune_eval.jsonl").read_text().splitlines()}
+    train_texts = [text(x) for x in (tmp_path / "finetune_train.jsonl").read_text().splitlines()]
+    assert len(train_texts) == res["train_rows"] > 0 and not set(train_texts) & eval_texts
     assert res["train_rows"] + res["dropped_duplicates_of_holdout"] == 180
     assert res["dropped_duplicates_of_holdout"] > 0
     assert res["yes_per_question"]["is_bug"] > 0
