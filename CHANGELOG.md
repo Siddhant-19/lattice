@@ -37,6 +37,8 @@ First release.
   holdout, training rows whose text duplicates a holdout text dropped whatever their context fields,
   warnings for questions with < 20 "yes" rows) and `lattice finetune` (`--eval` for Laya's before/after report on the holdout,
   `--micro-batch`, `--grad-accum`, `--checkpoint-ref`; removes Laya's per-epoch copy).
+- `lattice teacher-sample --exclude` (draw training rows that leave out the graded rows and their texts),
+  `--pool` and `--rare-share`; `docs/preparing-your-data.md`.
 - `notebooks/finetune_gpu.ipynb`: the fine-tune loop on a free Colab or Kaggle GPU, with a
   before/after comparison per question and a downloadable bundle or Hub upload.
 - A spec's `backend.checkpoint` starting with `./` or `../` resolves against the spec file's folder,

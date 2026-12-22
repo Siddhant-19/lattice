@@ -259,10 +259,11 @@ pipeline: its texts reuse training sentences, so scores there are near 100%
 ([docs/finetune-example-run.md](docs/finetune-example-run.md)). On Kaggle, use *File → Import
 notebook* with the GitHub URL, and turn on a GPU and Internet.
 
-**Labels.** Keep two sets:
+**Labels.** Step by step in [docs/preparing-your-data.md](docs/preparing-your-data.md). Keep two sets:
 - a **holdout**: the teacher sample you calibrated on (about 100–150 rows); it is never trained on.
 - **training rows**: other labelled rows, a few hundred, with at least 20–30 "yes" rows for each
-  yes/no question. `lattice teacher-sample --pre-tag` oversamples likely "yes" rows.
+  yes/no question. Draw them with `lattice teacher-sample --exclude <graded sample> --pre-tag`, which
+  leaves out the graded rows and their texts, and oversamples likely "yes" rows.
 
 The same steps by hand:
 

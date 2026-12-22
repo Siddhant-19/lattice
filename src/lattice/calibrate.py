@@ -15,6 +15,7 @@ import hashlib
 import json
 import math
 import random
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -26,7 +27,7 @@ from pydantic import BaseModel, Field
 from scipy.optimize import minimize_scalar
 
 from lattice import __version__
-from lattice.data import DataError, Dataset, estimate_tokens
+from lattice.data import FORMATS, DataError, Dataset, estimate_tokens, read_table
 from lattice.spec import UNSURE, YES, Attribute, Spec
 
 if TYPE_CHECKING:
@@ -87,18 +88,30 @@ class Calibration(BaseModel):
 # Teacher sample
 # ---------------------------------------------------------------------------------------------
 def teacher_sample(ds: Dataset, spec: Spec, n: int = 100, seed: int = 0, tagger: Tagger | None = None,
-                   pool: int = 2000, rare_share: float = 0.1) -> Dataset:
+                   pool: int = 2000, rare_share: float = 0.1, exclude_ids: Iterable[str] | None = None,
+                   distinct: bool = False) -> Dataset:
     """A stratified sample of `n` rows to label.
 
     Rows are stratified by length (quartiles) so short and long texts are both represented. With a
     `tagger`, a pool of rows is pre-tagged first and, for every yes/no question, up to
     `rare_share * n` rows the model thinks are "yes" are included, so rare positives are not missed.
+
+    `exclude_ids` leaves out those rows and every row with the same text (e.g. the teacher sample,
+    when drawing a second sample to fine-tune on). `distinct` keeps one row per distinct text.
     """
     rng = random.Random(seed)
     texts = ds.texts
-    candidates = [i for i, t in enumerate(texts) if t]
+    key = [t.strip().casefold() for t in texts]
+    excluded = set(exclude_ids or ())
+    banned = {key[i] for i, rid in enumerate(ds.ids) if rid in excluded}
+    candidates, seen = [], set()
+    for i, t in enumerate(texts):
+        if not t or ds.ids[i] in excluded or key[i] in banned or (distinct and key[i] in seen):
+            continue
+        seen.add(key[i])
+        candidates.append(i)
     if not candidates:
-        raise DataError("no non-empty texts to sample from")
+        raise DataError("no non-empty texts to sample from" + (" after exclusions" if excluded else ""))
     n = min(n, len(candidates))
     chosen: list[int] = []
     if tagger is not None:
@@ -134,6 +147,29 @@ def teacher_sample(ds: Dataset, spec: Spec, n: int = 100, seed: int = 0, tagger:
         for b, members in sorted(buckets.items()):
             chosen += rng.sample(members, min(take[b], len(members)))
     return ds.subset(sorted(chosen))
+
+
+def read_ids(path: str | Path) -> list[str]:
+    """Row ids from a labels JSONL (`{"id": ...}` per line) or a CSV/XLSX with an `id` column."""
+    p = Path(path)
+    if not p.exists():
+        raise DataError(f"file not found: {p}")
+    if p.suffix.lower() in (".jsonl", ".json"):
+        ids = []
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            if line.strip():
+                try:
+                    ids.append(str(json.loads(line)["id"]))
+                except (json.JSONDecodeError, KeyError, TypeError) as e:
+                    raise DataError(f"{p}:{n}: expected a JSON object with an 'id'") from e
+        return ids
+    fmt = FORMATS.get(p.suffix.lower())
+    if fmt not in ("csv", "tsv", "xlsx", "parquet"):
+        raise DataError(f"{p}: expected .jsonl, .csv, .tsv, .xlsx or .parquet")
+    df = read_table(p, fmt)
+    if "id" not in df.columns:
+        raise DataError(f"{p}: no 'id' column; columns are {list(df.columns)}")
+    return [str(x) for x in df["id"].dropna()]
 
 
 def label_template_rows(sample: Dataset, spec: Spec, context_fields: list[str]) -> pd.DataFrame:

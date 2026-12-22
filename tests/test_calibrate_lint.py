@@ -172,3 +172,20 @@ def test_lint_count_grounding_and_threshold():
 def test_estimate_runtime(spec):
     est = estimate_runtime(spec, 5000)
     assert est["cpu_low_s"] < est["cpu_high_s"] and est["gpu_high_s"] < est["cpu_low_s"]
+
+
+def test_teacher_sample_excludes_rows_and_their_texts(spec, tmp_path):
+    from lattice.calibrate import read_ids
+
+    texts = [f"text {i % 40}" for i in range(200)]  # 40 distinct texts, each 5 times
+    ds = Dataset.from_texts(texts)
+    first = teacher_sample(ds, spec, n=10, seed=1)
+    labels = tmp_path / "teacher_labels.jsonl"
+    labels.write_text("".join(json.dumps({"id": i, "labels": {}}) + "\n" for i in first.ids))
+    csv = tmp_path / "teacher_sample.csv"
+    pd.DataFrame({"id": first.ids, "text": first.texts}).to_csv(csv, index=False)
+    assert read_ids(labels) == read_ids(csv) == first.ids
+    second = teacher_sample(ds, spec, n=100, seed=2, exclude_ids=read_ids(labels), distinct=True)
+    banned = set(first.texts)
+    assert not set(second.ids) & set(first.ids) and not set(second.texts) & banned
+    assert len(second) == len(set(second.texts)) == 40 - len(banned)  # one row per remaining text

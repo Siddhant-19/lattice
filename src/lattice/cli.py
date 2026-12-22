@@ -270,17 +270,34 @@ def teacher_sample_cmd(file: Path, spec: Path, n: Annotated[int, typer.Option("-
                        pre_tag: Annotated[bool, typer.Option(
                            "--pre-tag", help="Pre-tag a pool with the model to oversample rare 'yes' answers.")]
                        = False,
+                       exclude: Annotated[list[Path] | None, typer.Option(
+                           "--exclude", help="Leave out the rows in this file (labels JSONL, or a CSV/XLSX with "
+                           "an id column, e.g. an earlier teacher_sample.csv) and any row with the same text. "
+                           "Use it to draw training rows for fine-tuning. Repeatable.")] = None,
+                       pool: Annotated[int, typer.Option(help="Rows pre-tagged by --pre-tag.")] = 2000,
+                       rare_share: Annotated[float, typer.Option(
+                           help="With --pre-tag: per yes/no question, up to this share of -n is filled with rows "
+                           "the model thinks are 'yes'.")] = 0.1,
                        seed: int = 0, text_col: TextCol = None, id_col: IdCol = None, context_col: CtxCols = None,
                        sheet: Sheet = None, backend: BackendOpt = None, device: DeviceOpt = None) -> None:
     """Export a stratified sample to label (CSV for people, label_prompt.md for an LLM)."""
-    from lattice.calibrate import label_template_rows, teacher_sample
+    from lattice.calibrate import label_template_rows, read_ids, teacher_sample
+    from lattice.data import DataError
     from lattice.frame import label_prompt
     from lattice.spec import Spec
 
     ds = _load_ds(file, text_col, id_col, context_col, sheet)
     s = Spec.load(spec)
+    excluded = {i for p in (exclude or []) for i in read_ids(p)}
+    unknown = excluded - set(ds.ids)
+    if excluded and len(unknown) == len(excluded):
+        raise DataError(f"none of the {len(excluded)} --exclude ids are in {file}; check --id-col")
     tagger = _tagger(spec, backend, device) if pre_tag else None
-    sample = teacher_sample(ds, s, n=n, seed=seed, tagger=tagger)
+    sample = teacher_sample(ds, s, n=n, seed=seed, tagger=tagger, pool=pool, rare_share=rare_share,
+                            exclude_ids=excluded, distinct=bool(excluded))
+    if excluded:
+        console.print(f"left out {len(excluded) - len(unknown)} excluded rows and every row sharing their text; "
+                      "one row per distinct text")
     fields = [f for f in (s.context_fields or ds.context_cols) if f in ds.df.columns]
     out_dir.mkdir(parents=True, exist_ok=True)
     sheet_df = label_template_rows(sample, s, fields)
@@ -289,10 +306,17 @@ def teacher_sample_cmd(file: Path, spec: Path, n: Annotated[int, typer.Option("-
     rows = sheet_df[["id", "text", *fields]].to_dict(orient="records")
     prompt_path.write_text(label_prompt(s, rows), encoding="utf-8")
     console.print(f"wrote [bold]{csv_path}[/] ({len(sheet_df)} rows) and [bold]{prompt_path}[/]")
+    name = "train_labels.jsonl" if excluded else "teacher_labels.jsonl"
     console.print("label them either way:\n"
                   "  · by hand: fill one column per attribute in the CSV, then pass the CSV as --labels\n"
-                  "  · with an LLM: give it label_prompt.md, save its answer as teacher_labels.jsonl\n"
-                  f"then: [cyan]lattice calibrate {file} {spec} --labels teacher_labels.jsonl[/]")
+                  f"  · with an LLM: give it label_prompt.md, save its answer as {name}")
+    if excluded:
+        first = (exclude or [None])[0]
+        held = f"--holdout-from {first}" if first and first.suffix == ".jsonl" else \
+            "--holdout-from <the graded set's labels>"
+        console.print(f"then: [cyan]lattice finetune-export {file} {spec} --labels {name} {held}[/]")
+    else:
+        console.print(f"then: [cyan]lattice calibrate {file} {spec} --labels {name}[/]")
 
 
 @app.command()
