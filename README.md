@@ -305,8 +305,8 @@ question, and switches the project to the new model only if it is better. Withou
 first, tells you how long training would take here, and points to the Colab notebook below
 (`lattice improve --cpu` trains here anyway).
 
-**It needs a GPU.** On a 4-core CPU, training runs at about one item per second, and each labelled row
-gives one item per question, so a few hundred rows take hours. A free Colab or Kaggle T4 is enough:
+**It needs a GPU.** On a 4-core CPU, training runs at one item every 1–2 seconds, and each labelled row
+gives one item per question, so a few hundred rows take hours (400 real reviews: 3 hours). A free Colab or Kaggle T4 is enough:
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Siddhant-19/lattice/blob/claude/lattice-v0.1/notebooks/finetune_gpu.ipynb)
 
@@ -314,7 +314,9 @@ gives one item per question, so a few hundred rows take hours. A free Colab or K
 calibration, export, fine-tune, recalibration on the same holdout, a before/after table per question,
 and a downloadable folder (or a private Hugging Face Hub upload). A run on the shipped example only checks the
 pipeline: its texts reuse training sentences, so scores there are near 100%
-([docs/finetune-example-run.md](docs/finetune-example-run.md)). On Kaggle, use *File → Import
+([docs/finetune-example-run.md](docs/finetune-example-run.md)). On 550 real Amazon reviews, fine-tuning
+took 6 of 8 questions from weak or failing to trusted, and broke two with lopsided training labels
+([docs/amazon-fashion-run.md](docs/amazon-fashion-run.md)). On Kaggle, use *File → Import
 notebook* with the GitHub URL, and turn on a GPU and Internet.
 
 **Labels.** Step by step in [docs/preparing-your-data.md](docs/preparing-your-data.md). Keep two sets:
