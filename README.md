@@ -1,4 +1,4 @@
-# Lattice
+<h1 align="center"><img src="docs/assets/lattice-logo.png" alt="Lattice" width="480"></h1>
 
 **Turn a pile of raw text (customer feedback, product reviews, support tickets) into a table of
 structured, mostly yes/no attributes you can filter, count and pivot. Runs locally and free with
