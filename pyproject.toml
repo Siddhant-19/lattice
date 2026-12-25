@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lattice-tags"
+dynamic = ["version"]
+description = "Turn raw text feedback into a table of calibrated yes/no attributes with Laya, locally and for free."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Siddhant" }]
+keywords = ["feedback", "classification", "laya", "tagging", "nlp", "calibration"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Topic :: Text Processing :: Linguistic",
+]
+dependencies = [
+  "pydantic>=2.5",
+  "pyyaml>=6.0",
+  "pandas>=2.0",
+  "pyarrow>=14",
+  "openpyxl>=3.1",
+  "numpy>=1.24",
+  "scipy>=1.10",
+  "typer>=0.12",
+  "rich>=13",
+]
+
+[project.optional-dependencies]
+# The real model. Kept optional so CI and tests run without downloading torch + weights.
+laya = ["laya==0.6.0"]
+serve = ["fastapi>=0.110", "uvicorn>=0.27"]
+dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27", "fastapi>=0.110"]
+
+[project.scripts]
+lattice = "lattice.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/Siddhant-19/lattice"
+Issues = "https://github.com/Siddhant-19/lattice/issues"
+
+[tool.hatch.version]
+path = "src/lattice/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lattice"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["laya: needs the real laya package and model download (smoke test)"]
+addopts = "-m 'not laya'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501", "B008"]

@@ -1,0 +1,44 @@
+spec: reviews-v1
+description: Product reviews - metadata for filtering and counting.
+language: auto
+review_threshold: 0.7
+context_fields:
+- rating
+- product_name
+long_text: truncate
+backend:
+  name: laya
+  batch_size: 16
+attributes:
+- id: mentions_delivery
+  type: yes_no
+  question: The review mentions delivery or shipping, such as speed, delays or the courier.
+- id: mentions_packaging
+  type: yes_no
+  question: The review mentions the packaging or the condition the product arrived in.
+- id: mentions_price_value
+  type: yes_no
+  question: The review mentions the price or whether the product is worth the money.
+- id: quality_complaint
+  type: yes_no
+  question: The review complains about the quality, durability or build of the product.
+- id: sizing_issue
+  type: yes_no
+  question: The review complains about the size or fit of the product.
+  hint: Too small, too big, tight, loose, runs large = yes. Size mentioned as fine = no.
+- id: would_recommend
+  type: yes_no
+  question: The reviewer explicitly recommends the product to other people.
+- id: mentions_repeat_purchase
+  type: yes_no
+  question: The reviewer says they bought this product before or plan to buy it again.
+- id: main_topic
+  type: choice
+  question: What is the review mainly about?
+  options:
+    product_quality: How good the product itself is
+    delivery: Shipping, delivery or packaging
+    price_value: Price or value for money
+    size_fit: Size or fit
+    customer_service: Support, returns or refunds
+    other: None of the above
