@@ -9,6 +9,18 @@ All notable changes to this project are documented here. The format follows
 First release.
 
 ### Added
+- Projects and everyday commands: `lattice init <file>` writes `lattice.yaml` (data file, text and id
+  columns guessed from the data, context columns, spec), so commands need no file names or column
+  flags and work from any subfolder. `lattice status` shows each step's state and the next command.
+  `label` picks the graded set (or `--training` rows, kept apart from it) and says how to label them;
+  `check` lints, previews and calibrates; `results` summarises or filters with `--where`; `improve`
+  runs the fine-tune loop (pick and label training rows, export, train, re-measure on the graded set,
+  before/after table, switch to the new model only if it is better; without a GPU it stops with a time
+  estimate and the Colab link, `--cpu` trains anyway with memory-safe settings). Every file has a fixed
+  place in the project; each spec has its own `<spec>.calibration.json`. Help lists these first.
+- The step-by-step commands take their defaults from the project when files are left out. Column
+  errors suggest the closest name ("did you mean 'review'?"); a missing file outside a project points to
+  `lattice init`; `run` refuses a calibration made for older questions and says to run `lattice check`.
 - Attribute spec (YAML): `yes_no`, `choice`, `scale` attributes; hints and examples; `derived`
   rules with a safe expression language; context fields; long-text policy; backend settings.
 - `lattice validate`: lint rules for question framing (one fact, observable not inferential,

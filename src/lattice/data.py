@@ -202,17 +202,22 @@ class Dataset:
     def _check(self) -> None:
         cols = list(self.df.columns)
         if self.text_col not in cols:
-            raise DataError(f"text column {self.text_col!r} not found; columns are: {cols}")
+            raise DataError(f"text column {self.text_col!r} not found{_did_you_mean(self.text_col, cols)}; "
+                            f"columns are: {cols}. Set it with --text-col (or `lattice init --text-col`).")
         if self.id_col is not None:
             if self.id_col not in cols:
-                raise DataError(f"id column {self.id_col!r} not found; columns are: {cols}")
+                raise DataError(f"id column {self.id_col!r} not found{_did_you_mean(self.id_col, cols)}; "
+                                f"columns are: {cols}")
             ids = self.df[self.id_col].astype(str)
             dupes = ids[ids.duplicated()].unique().tolist()
             if dupes:
-                raise DataError(f"id column {self.id_col!r} has duplicate values, e.g. {dupes[:5]}")
+                raise DataError(f"id column {self.id_col!r} has duplicate values, e.g. {dupes[:5]}. "
+                                "Pick a column with one unique value per row, or leave the id out to use "
+                                "row numbers.")
         missing = [c for c in self.context_cols if c not in cols]
         if missing:
-            raise DataError(f"context column(s) {missing} not found; columns are: {cols}")
+            hints = "".join(_did_you_mean(m, cols) for m in missing)
+            raise DataError(f"context column(s) {missing} not found{hints}; columns are: {cols}")
 
     # ---- access ---------------------------------------------------------------------------
     def __len__(self) -> int:
@@ -279,7 +284,15 @@ def _guess_text_col(df: pd.DataFrame) -> str:
     for g in TEXT_COL_GUESSES:
         if g in lower:
             return lower[g]
-    raise DataError(f"could not guess the text column; pass --text-col. Columns are: {list(df.columns)}")
+    raise DataError("could not tell which column holds the text; pass --text-col (or `lattice init "
+                    f"--text-col`). Columns are: {list(df.columns)}")
+
+
+def _did_you_mean(name: str, cols: list) -> str:
+    from lattice.project import suggest
+
+    m = suggest(str(name), [str(c) for c in cols])
+    return f" (did you mean {m!r}?)" if m else ""
 
 
 def read_table(p: Path, fmt: str, sheet: str | int | None = None) -> pd.DataFrame:

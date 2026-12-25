@@ -44,9 +44,60 @@ unrelated package; don't install both).
 **Try it without the model.** Add `--backend fake` (or set `LATTICE_BACKEND=fake`) to any command to
 use a keyword-based stand-in. The answers are not meaningful, but every step of the workflow runs.
 
-## Quick start: raw file to enriched file
+## Quick start: five commands
 
-The repo ships two examples with known labels: `examples/reviews` and `examples/feedback`.
+Make a folder for your project, put your data file in it, and run:
+
+```bash
+lattice init reviews.csv --template reviews   # remembers the file, finds the text and id columns,
+                                              # writes starter questions to spec.yaml
+lattice label                                 # picks ~120 rows for you (or an AI chatbot) to label
+lattice check                                 # measures each question: trusted / weak / failing
+lattice run                                   # tags every row -> results/reviews_tagged.csv
+lattice results                               # counts per question
+lattice results --where "sizing_issue == 'yes' and rating >= 4"
+```
+
+Lost? `lattice status` shows what is done and the exact command to run next:
+
+```
+project lattice.yaml
+  ✓ data       reviews.csv · 400 rows · text column 'review' · id 'review_id'
+  ✓ questions  spec.yaml · 8 questions
+  ✓ labels     120 labelled rows in labels/graded_labels.jsonl
+  ✗ run        not run on the full file yet
+  + improve    fine-tune to lift the 4 weak/failing question(s)
+next: lattice run
+```
+
+- **Settings live in `lattice.yaml`**, so no command needs file names or `--text-col`. Change them with
+  `lattice init --text-col body`, `lattice init -c rating` (show a column to the model) or
+  `lattice init --spec other.yaml`. Commands work from any subfolder of the project.
+- **Labelling** (`lattice label`): fill the yes/no columns in `labels/graded_sample.csv`, or give
+  `labels/graded_label_prompt.md` to an AI chatbot such as Claude and save its reply as
+  `labels/graded_labels.jsonl`. These rows are the exam the model is graded on; they are never used for
+  training.
+- **Questions are your call.** Templates: `reviews`, `feedback`, `custom`. `frame_prompt.md` (written
+  by `init`) asks an LLM to tailor them to your data. Edit `spec.yaml`, then `lattice check` again.
+- **Weak or failing questions?** `lattice improve` fine-tunes the model on more labelled rows,
+  measures it again on the same exam, and switches the project to it only if it is better.
+
+Project folder layout:
+
+```
+lattice.yaml                  settings
+spec.yaml                     your questions          spec.calibration.json   what `check` measured
+labels/graded_sample.csv      rows to label           labels/graded_labels.jsonl  labels from an LLM
+results/reviews_tagged.csv    the output of `run`
+improve/                      training data and the fine-tuned model (`lattice improve`)
+spec-ft.yaml                  the questions on the fine-tuned model
+```
+
+## Step by step (power users)
+
+Every stage is also its own command with explicit files and flags, for scripts and pipelines. In a
+project they fill in what you leave out; outside one, pass everything. The repo ships two examples
+with known labels: `examples/reviews` and `examples/feedback`.
 
 ```bash
 cd examples/reviews
@@ -246,6 +297,13 @@ and recommends settings:
 Fine-tuning is the main way to improve accuracy: Laya's own fine-tuned checkpoint scores 0.766 vs
 0.362 for the base model on the same workflows. In the M0 spike most questions failed zero-shot, so
 plan on it.
+
+**In a project, `lattice improve` does it all.** The first time, it picks about 300 training rows (never
+the rows you graded) for you to label, the same way as `lattice label`. Run it again once they are
+labelled: it trains, measures the new model on your graded rows, prints a before/after table per
+question, and switches the project to the new model only if it is better. Without a GPU it stops
+first, tells you how long training would take here, and points to the Colab notebook below
+(`lattice improve --cpu` trains here anyway).
 
 **It needs a GPU.** On a 4-core CPU, training runs at about one item per second, and each labelled row
 gives one item per question, so a few hundred rows take hours. A free Colab or Kaggle T4 is enough:

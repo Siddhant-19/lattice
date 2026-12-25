@@ -26,6 +26,13 @@ Every command that prints results takes `--json`; prefer it when you parse outpu
 
 ## The workflow
 
+**Short form (a project).** `lattice init <file> --template reviews|feedback|custom` once, then
+`lattice status --json`: its `next` field is the command to run. The everyday commands are `label`,
+`check`, `run`, `results` and `improve`; they read settings from `lattice.yaml` and keep files in fixed
+places (`labels/`, `results/`, `improve/`, `<spec>.calibration.json`). Labelling and question wording
+are still **ASK** points, as below. The steps below are the same flow with explicit commands, for when
+you need control over each file.
+
 Run these in order. Steps marked **ASK** need the user.
 
 1. **Profile the data.**

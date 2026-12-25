@@ -79,7 +79,7 @@ def test_load_errors(tmp_path):
     with pytest.raises(DataError, match="context"):
         Dataset.load(tmp_path / "d.csv", context_cols=["nope"])
     pd.DataFrame({"x": [1]}).to_csv(tmp_path / "e.csv", index=False)
-    with pytest.raises(DataError, match="guess"):
+    with pytest.raises(DataError, match="which column holds the text"):
         Dataset.load(tmp_path / "e.csv")
     (tmp_path / "f.doc").write_text("x")
     with pytest.raises(DataError, match="unsupported"):

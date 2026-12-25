@@ -15,16 +15,20 @@ from rich.markup import escape
 from rich.table import Table
 
 from lattice import __version__
+from lattice.project import Project, ProjectError
 
 app = typer.Typer(
     name="lattice",
     help="Turn raw text into a table of calibrated yes/no attributes with Laya.\n\n"
-         "Typical flow: profile -> frame -> validate -> preview -> teacher-sample -> calibrate -> run -> "
-         "summary / filter.",
+         "Start with [cyan]lattice init your_file.csv[/], then [cyan]lattice status[/] tells you the next "
+         "step: init -> label -> check -> run -> results (and improve, to fine-tune weak questions).",
     no_args_is_help=True,
     add_completion=False,
     pretty_exceptions_enable=False,
+    rich_markup_mode="rich",
 )
+EVERYDAY = "Everyday"
+STEPS = "Step by step (power users)"
 console = Console()
 err = Console(stderr=True)
 
@@ -39,6 +43,10 @@ BackendOpt = Annotated[str | None, typer.Option(
     help="Model backend: laya (default) or fake (no model download; for trying the CLI and tests).")]
 DeviceOpt = Annotated[str | None, typer.Option("--device", help="cpu, cuda, mps (default: auto).")]
 JsonOpt = Annotated[bool, typer.Option("--json", help="Print machine-readable JSON.")]
+OptFile = Annotated[Path | None, typer.Argument(help="Data file. Default: the project's (lattice.yaml).",
+                                                 show_default=False)]
+OptSpec = Annotated[Path | None, typer.Argument(help="Spec file. Default: the project's (lattice.yaml).",
+                                                 show_default=False)]
 
 
 def _handle_errors(fn):
@@ -51,17 +59,76 @@ def _handle_errors(fn):
 
         try:
             return fn(*args, **kwargs)
-        except (SpecError, DataError, ExprError, RunError, FileNotFoundError, FileExistsError, ImportError,
-                ValueError) as e:
+        except FileNotFoundError as e:
+            err.print(f"[bold red]error:[/] {escape(str(e))}")
+            if Project.find() is None:
+                err.print("  tip: start a project with [cyan]lattice init <your file>[/], then commands need no "
+                          "file names; [cyan]lattice status[/] shows the next step.")
+            raise typer.Exit(2) from None
+        except (SpecError, DataError, ExprError, RunError, FileExistsError, ImportError, ValueError) as e:
             err.print(f"[bold red]error:[/] {escape(str(e))}")
             raise typer.Exit(2) from None
 
     return wrapper
 
 
-def _load_ds(file: Path, text_col, id_col, context_cols, sheet):
+# ---- project defaults --------------------------------------------------------------------------
+def _project(required: bool = False) -> Project | None:
+    proj = Project.find()
+    if proj is None and required:
+        raise ProjectError("no lattice.yaml in this folder or its parents. Start a project with "
+                           "`lattice init <your data file>` (CSV, XLSX, JSONL, TXT or Parquet).")
+    return proj
+
+
+def _same_file(a: Path, b: Path) -> bool:
+    try:
+        return a.resolve() == b.resolve()
+    except OSError:
+        return False
+
+
+def _data_args(file: Path | None, text_col, id_col, context_cols, sheet):
+    """Fill what the user left out from the project, when the file is the project's data file."""
+    proj = _project()
+    if file is None:
+        if proj is None:
+            raise ProjectError("no data file given, and no lattice.yaml here or in a parent folder. Pass the "
+                               "file, or start a project with `lattice init <your data file>`.")
+        file = proj.data_path
+    if proj is not None and _same_file(file, proj.data_path):
+        text_col = text_col or proj.text_col
+        id_col = id_col or proj.id_col
+        context_cols = context_cols or proj.context_cols
+        sheet = sheet or proj.sheet
+    return file, text_col, id_col, context_cols, sheet
+
+
+def _spec_arg(spec: Path | None) -> Path:
+    if spec is not None:
+        return spec
+    proj = _project()
+    if proj is None:
+        raise ProjectError("no spec given, and no lattice.yaml here or in a parent folder. Pass the spec file, "
+                           "or start a project with `lattice init <your data file>`.")
+    if not proj.spec_path.is_file():
+        raise FileNotFoundError(f"the project's spec {proj.rel(proj.spec_path)} does not exist; create it with "
+                                "`lattice init --template reviews|feedback|custom`")
+    return proj.spec_path
+
+
+def _backend_device(backend: str | None, device: str | None) -> tuple[str | None, str | None]:
+    proj = _project()
+    if proj is not None:
+        backend = backend or proj.backend
+        device = device or proj.device
+    return backend, device
+
+
+def _load_ds(file: Path | None, text_col, id_col, context_cols, sheet):
     from lattice.data import Dataset
 
+    file, text_col, id_col, context_cols, sheet = _data_args(file, text_col, id_col, context_cols, sheet)
     return Dataset.load(file, text_col=text_col, id_col=id_col, context_cols=context_cols or [], sheet=sheet)
 
 
@@ -69,10 +136,38 @@ def _tagger(spec_path: Path, backend: str | None, device: str | None, calibratio
             allow_mismatch: bool = False):
     from lattice.tagger import Tagger
 
+    backend, device = _backend_device(backend, device)
     kw: dict[str, Any] = {}
     if device and (backend or "laya") == "laya":
         kw["device"] = device
     return Tagger(spec_path, calibration=calibration, backend=backend, allow_mismatch=allow_mismatch, **kw)
+
+
+def _default_calibration(spec_path: Path, strict: bool = True) -> Path | None:
+    """The project's calibration for this spec, if it exists; an error if it is for older questions."""
+    proj = _project()
+    if proj is None:
+        return None
+    cal = proj.calibration_path(spec_path)
+    if not cal.is_file():
+        return None
+    if strict:
+        from lattice.spec import Spec
+        from lattice.workflow import load_calibration
+
+        if load_calibration(cal).spec_hash != Spec.load(spec_path).hash():
+            raise ProjectError(f"the questions in {proj.rel(spec_path)} changed since they were measured; run "
+                               "`lattice check` to measure them again (or pass --allow-mismatch)")
+    return cal
+
+
+def _latest_output() -> Path:
+    proj = _project()
+    out = proj.latest_output() if proj is not None else None
+    if out is None:
+        raise FileNotFoundError("no results yet: run `lattice run` first" if proj is not None
+                                else "no tagged file given")
+    return out
 
 
 def _print_json(obj: Any) -> None:
@@ -120,15 +215,15 @@ def _answers_table(df, spec, title: str | None = None, max_text: int = 70) -> Ta
 
 
 # ---- commands -------------------------------------------------------------------------------
-@app.command()
+@app.command(rich_help_panel=STEPS)
 def version() -> None:
     """Print the Lattice version."""
     console.print(f"lattice {__version__}")
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_handle_errors
-def profile(file: Path, text_col: TextCol = None, id_col: IdCol = None, context_col: CtxCols = None,
+def profile(file: OptFile = None, text_col: TextCol = None, id_col: IdCol = None, context_col: CtxCols = None,
             sheet: Sheet = None, sample: Annotated[int, typer.Option(help="Sample rows to show.")] = 30,
             seed: int = 0, as_json: JsonOpt = False) -> None:
     """Row count, length distribution, context-limit overflow, languages, duplicates and a sample."""
@@ -139,7 +234,7 @@ def profile(file: Path, text_col: TextCol = None, id_col: IdCol = None, context_
     if as_json:
         _print_json(p.to_dict())
         return
-    console.print(f"[bold]{file}[/]  text column: [cyan]{ds.text_col}[/]")
+    console.print(f"[bold]{ds.path}[/]  text column: [cyan]{ds.text_col}[/]")
     console.print(f"rows {p.rows}  ·  empty {p.empty_texts}  ·  exact duplicates {p.duplicate_texts}")
     tk = p.tokens
     console.print(f"est. tokens: mean {tk['mean']:.0f}  p50 {tk['p50']:.0f}  p90 {tk['p90']:.0f}  "
@@ -158,7 +253,7 @@ def profile(file: Path, text_col: TextCol = None, id_col: IdCol = None, context_
                                 "--json for all)", max_text=100))
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_handle_errors
 def frame(use_case: Annotated[str, typer.Option("--use-case", "-u", help="feedback | reviews | custom")] = "custom",
           data: Annotated[Path | None, typer.Option("--data", help="Data file to profile and sample.")] = None,
@@ -198,9 +293,9 @@ def frame(use_case: Annotated[str, typer.Option("--use-case", "-u", help="feedba
                   f"[cyan]lattice validate {out}[/]")
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_handle_errors
-def validate(spec: Path,
+def validate(spec: OptSpec = None,
              data: Annotated[Path | None, typer.Option("--data", help="Check questions are grounded in this data.")]
              = None,
              text_col: TextCol = None, sheet: Sheet = None,
@@ -208,16 +303,18 @@ def validate(spec: Path,
              show_info: Annotated[bool, typer.Option("--all", help="Also show info-level advice.")] = False,
              as_json: JsonOpt = False) -> None:
     """Lint a spec against the question-framing rules and estimate runtime. Exit 1 on errors."""
-    from lattice.data import Dataset
     from lattice.data import profile as do_profile
     from lattice.lint import estimate_runtime
     from lattice.spec import Spec
 
-    s = Spec.load(spec)
+    s = Spec.load(_spec_arg(spec))
     sample = None
     n_rows = rows
+    proj = _project()
+    if data is None and spec is None and proj is not None and proj.data_path.is_file():
+        data = proj.data_path
     if data is not None:
-        ds = Dataset.load(data, text_col=text_col, sheet=sheet)
+        ds = _load_ds(data, text_col, None, None, sheet)
         sample = [r["text"] for r in do_profile(ds, sample_n=200).sample]
         n_rows = n_rows or len(ds)
     issues = s.lint(sample_texts=sample)
@@ -244,16 +341,17 @@ def validate(spec: Path,
         raise typer.Exit(1)
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_handle_errors
-def preview(file: Path, spec: Path, n: Annotated[int, typer.Option("-n", help="Rows to tag.")] = 20,
+def preview(file: OptFile = None, spec: OptSpec = None, n: Annotated[int, typer.Option("-n", help="Rows to tag.")] = 20,
             seed: Annotated[int | None, typer.Option(help="Random rows with this seed (default: first n).")] = None,
             calibration: Annotated[Path | None, typer.Option("--calibration")] = None,
             text_col: TextCol = None, id_col: IdCol = None, context_col: CtxCols = None, sheet: Sheet = None,
             backend: BackendOpt = None, device: DeviceOpt = None, as_json: JsonOpt = False) -> None:
     """Tag a few rows and show the answers: a fast sanity check of the spec."""
     ds = _load_ds(file, text_col, id_col, context_col, sheet)
-    tagger = _tagger(spec, backend, device, calibration)
+    spec = _spec_arg(spec)
+    tagger = _tagger(spec, backend, device, calibration or _default_calibration(spec))
     df = tagger.preview(ds, n=n, seed=seed)
     if as_json:
         _print_json(df.to_dict(orient="records"))
@@ -263,9 +361,9 @@ def preview(file: Path, spec: Path, n: Annotated[int, typer.Option("-n", help="R
                   "--json for probabilities.")
 
 
-@app.command("teacher-sample")
+@app.command("teacher-sample", rich_help_panel=STEPS)
 @_handle_errors
-def teacher_sample_cmd(file: Path, spec: Path, n: Annotated[int, typer.Option("-n", help="Rows to label.")] = 100,
+def teacher_sample_cmd(file: OptFile = None, spec: OptSpec = None, n: Annotated[int, typer.Option("-n", help="Rows to label.")] = 100,
                        out_dir: Annotated[Path, typer.Option("--out-dir", "-o")] = Path("."),
                        pre_tag: Annotated[bool, typer.Option(
                            "--pre-tag", help="Pre-tag a pool with the model to oversample rare 'yes' answers.")]
@@ -287,6 +385,7 @@ def teacher_sample_cmd(file: Path, spec: Path, n: Annotated[int, typer.Option("-
     from lattice.spec import Spec
 
     ds = _load_ds(file, text_col, id_col, context_col, sheet)
+    file, spec = ds.path, _spec_arg(spec)
     s = Spec.load(spec)
     excluded = {i for p in (exclude or []) for i in read_ids(p)}
     unknown = excluded - set(ds.ids)
@@ -319,13 +418,17 @@ def teacher_sample_cmd(file: Path, spec: Path, n: Annotated[int, typer.Option("-
         console.print(f"then: [cyan]lattice calibrate {file} {spec} --labels {name}[/]")
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_handle_errors
-def calibrate(file: Path, spec: Path,
-              labels: Annotated[Path, typer.Option("--labels", "-l", help="teacher_labels.jsonl or a filled CSV.")],
-              out: Annotated[Path, typer.Option("--out", "-o")] = Path("calibration.json"),
+def calibrate(file: OptFile = None, spec: OptSpec = None,
+              labels: Annotated[Path | None, typer.Option(
+                  "--labels", "-l", help="teacher_labels.jsonl or a filled CSV. Default: the project's graded "
+                  "labels (labels/graded_labels.jsonl or a filled labels/graded_sample.csv).")] = None,
+              out: Annotated[Path | None, typer.Option(
+                  "--out", "-o", help="Default: calibration.json, or <spec>.calibration.json in a project.")]
+              = None,
               disagreements: Annotated[Path | None, typer.Option(help="CSV of teacher-model disagreements.")]
-              = Path("disagreements.csv"),
+              = None,
               target_accuracy: Annotated[float, typer.Option(help="Accepted accuracy for 'trusted'.")] = 0.90,
               target_coverage: Annotated[float, typer.Option(help="Coverage for 'trusted'.")] = 0.60,
               weak_accuracy: Annotated[float, typer.Option(help="Accepted accuracy for 'weak'.")] = 0.80,
@@ -339,6 +442,20 @@ def calibrate(file: Path, spec: Path,
     from lattice.calibrate import calibrate as do_calibrate
 
     ds = _load_ds(file, text_col, id_col, context_col, sheet)
+    spec_given = spec is not None
+    spec = _spec_arg(spec)
+    proj = _project()
+    if labels is None:
+        labels = proj.labels_file() if proj is not None else None
+        if labels is None:
+            raise FileNotFoundError("no labels given (--labels), and the project has none yet: run "
+                                    "`lattice label` and label the rows it picks"
+                                    if proj is not None else "no labels given; pass --labels")
+    in_project = proj is not None and not spec_given or (proj is not None and _same_file(spec, proj.spec_path))
+    if out is None:
+        out = proj.calibration_path(spec) if in_project else Path("calibration.json")
+    if disagreements is None:
+        disagreements = proj.disagreements_path(spec) if in_project else Path("disagreements.csv")
     tagger = _tagger(spec, backend, device)
     targets = Targets(trusted_accuracy=target_accuracy, trusted_coverage=target_coverage,
                       weak_accuracy=weak_accuracy, trusted_balanced=target_balanced)
@@ -347,6 +464,10 @@ def calibrate(file: Path, spec: Path,
     if as_json:
         _print_json({"calibration": str(out), "report": table.to_dict(orient="records"), "warnings": rep.warnings})
         return
+    _print_calibration(rep, table, out, disagreements)
+
+
+def _print_calibration(rep, table, out: Path, disagreements: Path | None, hint: bool = True) -> None:
     t = Table(title=f"calibration vs {rep.calibration.n_labels} teacher labels",
               caption="acc = raw accuracy · ECE before→after temperature T · τ = confidence threshold · "
                       "cov = share auto-accepted · acc@τ = accuracy on accepted rows · bal = balanced accuracy "
@@ -371,16 +492,18 @@ def calibrate(file: Path, spec: Path,
     n_fail = int((table["status"] == "failing").sum())
     console.print(f"wrote [bold]{out}[/]" + (f" and [bold]{disagreements}[/] ({len(rep.disagreements)} rows)"
                                              if disagreements else ""))
-    if n_fail:
+    if n_fail and hint:
         console.print(f"[red]{n_fail} failing question(s)[/]: rephrase and recalibrate, drop them, or fine-tune "
-                      "(lattice finetune-export). `lattice run` refuses them unless --force.")
+                      "(lattice improve). `lattice run` refuses them unless --force.")
 
 
-@app.command()
+@app.command(rich_help_panel=EVERYDAY)
 @_handle_errors
-def run(file: Path, spec: Path,
-        calibration: Annotated[Path | None, typer.Option("--calibration")] = None,
-        out: Annotated[Path | None, typer.Option("--out", "-o", help="Default: <input>_tagged.<ext>")] = None,
+def run(file: OptFile = None, spec: OptSpec = None,
+        calibration: Annotated[Path | None, typer.Option(
+            "--calibration", help="Default: the project's calibration for this spec, if any.")] = None,
+        out: Annotated[Path | None, typer.Option(
+            "--out", "-o", help="Default: <input>_tagged.<ext> (in results/ in a project)")] = None,
         out_format: Annotated[str | None, typer.Option("--format", help="csv | tsv | xlsx | jsonl | parquet")]
         = None,
         checkpoint_every: Annotated[int, typer.Option(help="Rows per checkpoint.")] = 500,
@@ -392,12 +515,22 @@ def run(file: Path, spec: Path,
         no_progress: Annotated[bool, typer.Option("--no-progress")] = False,
         text_col: TextCol = None, id_col: IdCol = None, context_col: CtxCols = None, sheet: Sheet = None,
         backend: BackendOpt = None, device: DeviceOpt = None, as_json: JsonOpt = False) -> None:
-    """Tag the full dataset (resumable: rerun the same command after an interruption)."""
+    """Tag every row and write the enriched table (resumable: rerun after an interruption)."""
     from lattice.output import default_output_path
     from lattice.runner import run as do_run
 
     ds = _load_ds(file, text_col, id_col, context_col, sheet)
-    out = out or default_output_path(file, out_format)
+    spec = _spec_arg(spec)
+    proj = _project()
+    if out is None:
+        out = (proj.output_path(out_format) if proj is not None and _same_file(ds.path, proj.data_path)
+               else default_output_path(ds.path, out_format))
+        out.parent.mkdir(parents=True, exist_ok=True)
+    if calibration is None:
+        calibration = _default_calibration(spec, strict=not allow_mismatch)
+        if calibration is None and proj is not None and not as_json:
+            console.print("[yellow]note:[/] no calibration for this spec yet, so every answer uses the spec's "
+                          "review_threshold; run [cyan]lattice check[/] first to measure the questions.")
     tagger = _tagger(spec, backend, device, calibration, allow_mismatch)
     res = do_run(tagger, ds, out, checkpoint_every=checkpoint_every, resume=not restart, force=force,
                  out_format=out_format, progress=not (no_progress or as_json),
@@ -407,21 +540,27 @@ def run(file: Path, spec: Path,
         return
     for w in res.warnings:
         console.print(f"[yellow]warning:[/] {escape(w)}")
-    msg = f"wrote [bold]{res.output}[/]: {res.rows} rows"
+    shown = proj.rel(res.output) if proj is not None else res.output
+    msg = f"wrote [bold]{shown}[/]: {res.rows} rows"
     if res.resumed:
         msg += f" ({res.resumed} resumed from checkpoint)"
-    console.print(msg + f", {res.needs_review} need review · manifest {res.manifest}")
-    console.print(f"next: [cyan]lattice summary {res.output}[/]")
+    console.print(msg + f", {res.needs_review} need review · manifest "
+                  f"{proj.rel(res.manifest) if proj is not None else res.manifest}")
+    in_project = proj is not None and _same_file(Path(res.output).parent, proj.results_dir)
+    console.print("next: [cyan]lattice results[/]" if in_project else f"next: [cyan]lattice summary {res.output}[/]")
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_handle_errors
-def summary(output: Path, as_json: JsonOpt = False,
+def summary(output: Annotated[Path | None, typer.Argument(
+                help="A tagged file. Default: the project's latest run.", show_default=False)] = None,
+            as_json: JsonOpt = False,
             top: Annotated[int, typer.Option(help="Co-occurring pairs to show.")] = 10) -> None:
     """Per-attribute distribution, unsure and review rates, top co-occurrences."""
     from lattice.output import read_output
     from lattice.output import summary as do_summary
 
+    output = output or _latest_output()
     s = do_summary(read_output(output), top_pairs=top)
     if as_json:
         _print_json(s)
@@ -447,7 +586,7 @@ def summary(output: Path, as_json: JsonOpt = False,
         console.print(t2)
 
 
-@app.command("filter")
+@app.command("filter", rich_help_panel=STEPS)
 @_handle_errors
 def filter_cmd(output: Path, expression: str,
                limit: Annotated[int, typer.Option(help="Matching rows to show.")] = 10,
@@ -484,7 +623,7 @@ def filter_cmd(output: Path, expression: str,
         console.print(f"wrote {len(m)} rows to [bold]{out}[/]")
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_handle_errors
 def warmup(spec: Annotated[Path | None, typer.Argument(help="Spec whose checkpoint to load.")] = None,
            language: Annotated[str, typer.Option(help="en | multilingual | auto")] = "en",
@@ -493,6 +632,9 @@ def warmup(spec: Annotated[Path | None, typer.Argument(help="Spec whose checkpoi
     from lattice.backends.laya import LayaBackend
     from lattice.spec import Spec
 
+    proj = _project()
+    if spec is None and proj is not None and proj.spec_path.is_file():
+        spec = proj.spec_path
     if spec is not None:
         s = Spec.load(spec)
         b = LayaBackend(checkpoint=s.backend.checkpoint, revision=s.backend.revision, device=device or s.backend.device)
@@ -504,7 +646,7 @@ def warmup(spec: Annotated[Path | None, typer.Argument(help="Spec whose checkpoi
     console.print(f"ready: {b.info()}")
 
 
-@app.command("finetune-export")
+@app.command("finetune-export", rich_help_panel=STEPS)
 @_handle_errors
 def finetune_export(file: Path, spec: Path,
                     labels: Annotated[Path, typer.Option("--labels", "-l")],
@@ -531,7 +673,7 @@ def finetune_export(file: Path, spec: Path,
                   "--out ./ft-checkpoint[/]")
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_handle_errors
 def finetune(spec: Path, train: Annotated[Path, typer.Option("--train", help="finetune_train.jsonl")],
              out: Annotated[Path, typer.Option("--out", "-o", help="Directory for the new checkpoint.")],
@@ -579,6 +721,403 @@ def finetune(spec: Path, train: Annotated[Path, typer.Option("--train", help="fi
                   f"{escape(new.backend.checkpoint or '')})")
     console.print(f"next: recalibrate on the holdout: [cyan]lattice calibrate <data> {new_path} "
                   "--labels holdout_labels.jsonl[/]")
+
+
+# ---- everyday commands (project-based) ---------------------------------------------------------
+STATE_MARK = {"done": "[green]✓[/]", "todo": "[red]✗[/]", "warn": "[yellow]![/]", "optional": "[blue]+[/]"}
+
+
+@app.command(rich_help_panel=EVERYDAY)
+@_handle_errors
+def init(file: Annotated[Path | None, typer.Argument(
+             help="Your data file (CSV, TSV, XLSX, JSONL, TXT or Parquet). Leave out to change an existing "
+             "project's settings.", show_default=False)] = None,
+         template: Annotated[str | None, typer.Option(
+             "--template", help="Starter questions: reviews | feedback | custom.")] = None,
+         text_col: TextCol = None, id_col: IdCol = None, context_col: CtxCols = None, sheet: Sheet = None,
+         spec: Annotated[Path | None, typer.Option(
+             "--spec", help="Spec file the project uses (default spec.yaml). Point it at another spec to switch.")]
+         = None,
+         describe: Annotated[str, typer.Option(
+             "--describe", "-d", help="Your use case in a sentence or two, for frame_prompt.md.")] = "",
+         backend: BackendOpt = None, device: DeviceOpt = None) -> None:
+    """Start a project in this folder: remembers your file, its columns and your questions."""
+    from lattice.data import FORMATS, read_table
+    from lattice.data import profile as do_profile
+    from lattice.frame import frame_prompt, template_spec
+    from lattice.project import PROJECT_FILE, guess_columns
+
+    root = Path.cwd()
+    existing = Project.load(root / PROJECT_FILE) if (root / PROJECT_FILE).is_file() else None
+    if existing is None and file is None:
+        raise ProjectError("no project here yet: give your data file, e.g. `lattice init reviews.csv`")
+    proj = existing or Project.create(root, data="")
+    guess: dict[str, Any] | None = None
+    if file is not None:
+        if not file.is_file():
+            raise FileNotFoundError(f"data file not found: {file}")
+        fmt = FORMATS.get(file.suffix.lower())
+        if fmt is None:
+            raise ValueError(f"unsupported file type {file.suffix!r}; use one of {sorted(set(FORMATS))}")
+        try:
+            data_rel = Path(os.path.relpath(file.resolve(), root)).as_posix()
+        except ValueError:
+            data_rel = str(file.resolve())
+        changed_file = data_rel != proj.data
+        proj.data = data_rel
+        if changed_file:  # new file: its columns may differ
+            proj.text_col = proj.id_col = proj.sheet = None
+            proj.context_cols = []
+        df = read_table(file, fmt, sheet=sheet or proj.sheet)
+        guess = guess_columns(df) if fmt != "txt" else {"text_col": "text", "text_sure": True, "id_col": None,
+                                                         "others": [], "text_reason": "a text file"}
+        if not changed_file:
+            guess = None
+        elif guess is not None:
+            proj.text_col = proj.text_col or guess["text_col"]
+            proj.id_col = proj.id_col or guess["id_col"]
+    for k, v in (("text_col", text_col), ("id_col", id_col), ("sheet", sheet), ("backend", backend),
+                 ("device", device)):
+        if v is not None:
+            setattr(proj, k, v or None)
+    if context_col:
+        proj.context_cols = list(context_col)
+    if spec is not None:
+        proj.spec = Path(os.path.relpath(spec.resolve(), root)).as_posix()
+    ds = proj.dataset()  # validates columns before anything is written
+    wrote_spec = False
+    if not proj.spec_path.exists():
+        s = template_spec(template or "custom")
+        prof = do_profile(ds)
+        upd: dict[str, Any] = {"language": "auto" if prof.recommended_language == "multilingual" else "en",
+                               "long_text": prof.recommended_long_text}
+        if proj.context_cols:
+            upd["context_fields"] = list(proj.context_cols)
+        s = s.model_copy(update=upd)
+        s.save(proj.spec_path)
+        (root / "frame_prompt.md").write_text(frame_prompt(describe, s, prof, template=template or "custom"),
+                                              encoding="utf-8")
+        wrote_spec = True
+    elif template is not None:
+        err.print(f"[yellow]note:[/] {proj.spec} already exists, so --template was not applied (delete it or "
+                  "pass --spec new.yaml to start from a template)")
+    elif proj.context_cols and spec is None:
+        from lattice.spec import Spec
+
+        s = Spec.load(proj.spec_path)
+        if list(s.context_fields) != list(proj.context_cols):
+            s.model_copy(update={"context_fields": list(proj.context_cols)}).save(proj.spec_path)
+            console.print(f"updated context_fields in {proj.spec} (recalibrate with [cyan]lattice check[/])")
+    proj.save()
+    console.print(f"{'updated' if existing else 'created'} [bold]{PROJECT_FILE}[/]")
+    note = ""
+    if guess is not None and text_col is None:
+        note = f" (guessed from {guess['text_reason']})"
+    console.print(f"  data: [bold]{proj.data}[/] · {len(ds):,} rows · text column [cyan]{ds.text_col}[/]{note}"
+                  + (f" · id column [cyan]{ds.id_col}[/]" if ds.id_col else " · ids: row numbers"))
+    if guess is not None and not guess["text_sure"] and text_col is None:
+        console.print(f"  [yellow]check:[/] not sure '{ds.text_col}' is the text; if not, run "
+                      "[cyan]lattice init --text-col <column>[/]")
+    others = [c for c in (guess or {}).get("others", []) if c not in proj.context_cols]
+    if others:
+        shown = ", ".join(others[:8]) + (" …" if len(others) > 8 else "")
+        low = {c.lower(): c for c in others}
+        pick = next((low[k] for k in ("rating", "stars", "score", "category", "product", "product_name", "plan",
+                                      "channel") if k in low), others[0])
+        console.print(f"  other columns: {shown}. To show one to the model as context, run "
+                      f"[cyan]lattice init -c {pick}[/]")
+    if proj.context_cols:
+        console.print(f"  shown to the model: {', '.join(proj.context_cols)}")
+    if wrote_spec:
+        console.print(f"  questions: [bold]{proj.spec}[/] from the '{template or 'custom'}' template, and "
+                      "[bold]frame_prompt.md[/] to improve them with an AI chatbot")
+        if template is None:
+            console.print("  [dim]tip: --template reviews or --template feedback gives ready-made questions[/]")
+        console.print(f"next: edit the questions in [bold]{proj.spec}[/], then run [cyan]lattice label[/]")
+    else:
+        console.print(f"  questions: [bold]{proj.spec}[/]")
+        console.print("next: [cyan]lattice status[/]")
+
+
+@app.command(rich_help_panel=EVERYDAY)
+@_handle_errors
+def status(as_json: JsonOpt = False) -> None:
+    """Where the project stands and the exact command to run next."""
+    from lattice.workflow import project_status
+
+    proj = _project(required=True)
+    st = project_status(proj)
+    if as_json:
+        nxt = st.next
+        _print_json({"project": str(proj.path), "steps": [s.__dict__ for s in st.steps],
+                     "next": nxt.next_cmd if nxt else None})
+        return
+    console.print(f"[bold]project[/] {proj.rel(proj.path)}")
+    for s in st.steps:
+        console.print(f"  {STATE_MARK[s.state]} {s.name:<10} {escape(s.detail)}")
+    nxt = st.next
+    if nxt is not None:
+        console.print(f"next: [cyan]{escape(nxt.next_cmd)}[/]")
+    else:
+        opt = [s for s in st.steps if s.state == "optional"]
+        console.print("all steps done: [cyan]lattice results[/] to explore the answers"
+                      + (f"; optional: [cyan]{opt[0].next_cmd}[/]" if opt else ""))
+
+
+@app.command(rich_help_panel=EVERYDAY)
+@_handle_errors
+def label(n: Annotated[int | None, typer.Option(
+              "-n", help="Rows to pick (default 120 for the test set, 300 with --training).")] = None,
+          training: Annotated[bool, typer.Option(
+              "--training", help="Pick rows to train on for `lattice improve` (never the test-set rows).")]
+          = False,
+          redo: Annotated[bool, typer.Option("--redo", help="Pick a new sample even if one exists.")] = False,
+          pre_tag: Annotated[bool, typer.Option(
+              "--pre-tag", help="Let the model pre-tag a pool first, to include more rows with rare 'yes' "
+              "answers (slower on CPU).")] = False,
+          seed: int = 0, backend: BackendOpt = None, device: DeviceOpt = None) -> None:
+    """Pick rows for you (or an AI chatbot) to label, and say how to label them."""
+    from lattice.workflow import count_labels, draw_sample, label_instructions, sample_rows
+
+    proj = _project(required=True)
+    spec_path = proj.base_spec_path if training else proj.spec_path
+    if not spec_path.is_file():
+        raise FileNotFoundError(f"{proj.rel(spec_path)} does not exist; run `lattice init --template ...`")
+    what = "training" if training else "test (graded)"
+    labels = proj.labels_file(training)
+    sample = proj.sample_path(training)
+    if labels is not None and not redo:
+        from lattice.spec import Spec
+
+        k = count_labels(labels, Spec.load(spec_path))
+        console.print(f"the {what} set is labelled: {k} rows in [bold]{proj.rel(labels)}[/]")
+        console.print(f"next: [cyan]{'lattice improve' if training else 'lattice check'}[/] "
+                      "(or --redo to pick new rows)")
+        return
+    if sample.is_file() and not redo:
+        console.print(f"the {what} sample is waiting to be labelled ({sample_rows(sample)} rows).")
+    else:
+        tagger = _tagger(spec_path, backend, device) if pre_tag else None
+        with console.status("picking rows…"):
+            want = n or (300 if training else 120)
+            csv_path, prompt_path, k = draw_sample(proj, spec_path, want, training, seed=seed, tagger=tagger)
+        console.print(f"picked {k} rows for the {what} set" + (" (all the distinct rows left)" if k < want else "") +
+                      (", none of them in the test set" if training else
+                       ": this is the exam the model is graded on, so it is never used for training"))
+    for line in label_instructions(proj, training):
+        console.print(line)
+
+
+@app.command(rich_help_panel=EVERYDAY)
+@_handle_errors
+def check(n: Annotated[int, typer.Option("-n", help="Rows to preview first (0 to skip).")] = 5,
+          backend: BackendOpt = None, device: DeviceOpt = None, as_json: JsonOpt = False) -> None:
+    """Lint the questions, preview a few rows, and measure each question against your labels."""
+    from lattice.calibrate import calibrate as do_calibrate
+    from lattice.spec import Spec
+
+    proj = _project(required=True)
+    spec_path = _spec_arg(None)
+    s = Spec.load(spec_path)
+    issues = [i for i in s.lint() if i.level != "info"]
+    errors = [i for i in issues if i.level == "error"]
+    if not as_json:
+        for i in issues:
+            console.print(f"[{'red' if i.level == 'error' else 'yellow'}]{escape(str(i))}[/]")
+        console.print(f"[bold]{proj.rel(spec_path)}[/]: {len(s.attributes)} questions · {len(errors)} error(s), "
+                      f"{len(issues) - len(errors)} warning(s)")
+    if errors:
+        if not as_json:
+            console.print("fix the errors in the spec, then run [cyan]lattice check[/] again")
+        else:
+            _print_json({"ok": False, "issues": [i.to_dict() for i in issues]})
+        raise typer.Exit(1)
+    ds = proj.dataset()
+    tagger = _tagger(spec_path, backend, device)
+    if n and not as_json:
+        with console.status("loading the model and previewing…"):
+            df = tagger.preview(ds, n=n)
+        console.print(_answers_table(df, tagger.spec, title=f"preview: first {len(df)} rows"))
+    labels = proj.labels_file()
+    if labels is None:
+        if as_json:
+            _print_json({"ok": True, "calibrated": False, "next": "lattice label"})
+            return
+        console.print("no labels yet, so the questions cannot be measured. next: [cyan]lattice label[/]")
+        return
+    out, dis = proj.calibration_path(spec_path), proj.disagreements_path(spec_path)
+    with console.status(f"measuring {len(s.attributes)} questions against {proj.rel(labels)}…"):
+        rep = do_calibrate(tagger, ds, labels, out=out, disagreements_out=dis)
+    table = rep.table()
+    if as_json:
+        _print_json({"ok": True, "calibrated": True, "calibration": str(out),
+                     "report": table.to_dict(orient="records"), "warnings": rep.warnings})
+        return
+    _print_calibration(rep, table, Path(proj.rel(out)), Path(proj.rel(dis)), hint=False)
+    counts = table["status"].value_counts().to_dict()
+    n_fail, n_weak = counts.get("failing", 0), counts.get("weak", 0)
+    console.print(f"[bold]{counts.get('trusted', 0)} trusted[/], {n_weak} weak, {n_fail} failing.")
+    if n_fail:
+        console.print("failing questions are not reliable enough to run on their own. Lift them: rephrase them "
+                      f"in {proj.rel(spec_path)} and run [cyan]lattice check[/] again, or fine-tune with "
+                      "[cyan]lattice improve[/]; or remove them from the spec. To run anyway, with their answers "
+                      "flagged for review: [cyan]lattice run --force[/]")
+    else:
+        console.print("next: [cyan]lattice run[/]" +
+                      (" (weak questions are flagged for review; [cyan]lattice improve[/] can lift them)"
+                       if n_weak else ""))
+
+
+@app.command(rich_help_panel=EVERYDAY)
+@_handle_errors
+def results(where: Annotated[str | None, typer.Option(
+                "--where", "-w", help="Only rows matching this, e.g. \"sizing_issue == 'yes' and rating >= 4\".")]
+            = None,
+            out: Annotated[Path | None, typer.Option("--out", "-o", help="With --where: save matching rows.")]
+            = None,
+            limit: Annotated[int, typer.Option(help="With --where: rows to show.")] = 10,
+            file: Annotated[Path | None, typer.Option(
+                "--file", help="A tagged file (default: the project's latest run).")] = None,
+            as_json: JsonOpt = False) -> None:
+    """Counts per question, or the rows matching --where."""
+    output = file or _latest_output()
+    if where is None:
+        if out is not None:
+            raise ValueError("--out saves the rows matching --where; add --where")
+        summary(output, as_json=as_json, top=10)
+        if not as_json:
+            console.print("filter rows: [cyan]lattice results --where \"<question> == 'yes'\"[/]")
+    else:
+        filter_cmd(output, where, limit=limit, out=out, text_col=None, as_json=as_json)
+
+
+@app.command(rich_help_panel=EVERYDAY)
+@_handle_errors
+def improve(epochs: Annotated[int, typer.Option(help="Training passes over the labelled rows.")] = 4,
+            cpu: Annotated[bool, typer.Option(
+                "--cpu", help="Train on this computer's CPU even though it takes hours.")] = False,
+            n: Annotated[int, typer.Option("-n", help="Training rows to pick, if none are labelled yet.")] = 300,
+            device: DeviceOpt = None, backend: BackendOpt = None) -> None:
+    """Fine-tune the model on more labelled rows, re-measure, and switch if it is better."""
+    from lattice.calibrate import calibrate as do_calibrate
+    from lattice.finetune import export_finetune, spec_with_checkpoint
+    from lattice.finetune import finetune as do_finetune
+    from lattice.spec import Spec
+    from lattice.workflow import (
+        COLAB_URL,
+        checkpoint_ref,
+        compare,
+        cpu_hours,
+        detect_device,
+        draw_sample,
+        is_better,
+        label_instructions,
+        load_calibration,
+        train_settings,
+    )
+
+    proj = _project(required=True)
+    base_path = proj.base_spec_path
+    base = Spec.load(base_path)
+    graded = proj.labels_file()
+    if graded is None:
+        raise FileNotFoundError("label a test set first, so the improvement can be measured: run "
+                                "`lattice label`, then `lattice check`")
+    # 1. training labels
+    train_labels = proj.labels_file(training=True)
+    if train_labels is None:
+        if not proj.sample_path(training=True).is_file():
+            with console.status("picking training rows…"):
+                _, _, k = draw_sample(proj, base_path, n, training=True)
+            left = " (all the distinct rows left)" if k < n else ""
+            console.print(f"step 1 of 2: picked {k} rows to train on{left}, none of them in your test set.")
+        else:
+            console.print("step 1 of 2: the training rows are waiting to be labelled.")
+        for line in label_instructions(proj, training=True):
+            console.print(line)
+        return
+    ds = proj.dataset()
+    # 2. baseline measurement of the base spec
+    base_cal_path = proj.calibration_path(base_path)
+    before = load_calibration(base_cal_path)
+    if before is None or before.spec_hash != base.hash():
+        with console.status("measuring the current model first…"):
+            do_calibrate(_tagger(base_path, backend, device), ds, graded, out=base_cal_path,
+                         disagreements_out=proj.disagreements_path(base_path))
+        before = load_calibration(base_cal_path)
+    # 3. export
+    data_dir, model_dir = proj.improve_dir / "data", proj.improve_dir / "model"
+    res = export_finetune(base, ds, train_labels, data_dir, holdout_from=graded)
+    items = sum(res["labels_per_question"].values())
+    console.print(f"training data: {res['train_rows']} rows ({items} answers) · test set kept apart: "
+                  f"{res['holdout_rows']} rows")
+    for w in res["warnings"]:
+        console.print(f"[yellow]warning:[/] {escape(w)}")
+    # 4. hardware
+    _, device = _backend_device(None, device)
+    dev = detect_device(device)
+    if dev == "cpu" and not cpu:
+        hours = cpu_hours(items, epochs)
+        console.print(f"[yellow]No GPU found.[/] Training here would take about [bold]{hours:.1f} hours[/] "
+                      f"({epochs} epochs); on a free Colab GPU it takes minutes. Either:")
+        console.print(f"  · open the GPU notebook: {COLAB_URL}\n"
+                      f"    and upload {proj.rel(proj.data_path)}, {proj.rel(base_path)}, "
+                      f"{proj.rel(train_labels)} and {proj.rel(graded)}")
+        console.print("  · or train here anyway: [cyan]lattice improve --cpu[/] "
+                      f"(lower it with --epochs {max(1, epochs // 2)})")
+        return
+    settings = train_settings(dev)
+    console.print(f"fine-tuning on {dev} ({epochs} epochs" +
+                  (f", about {cpu_hours(items, epochs):.1f} h" if dev == "cpu" else "") + ")…")
+    summary_ = do_finetune(base, data_dir / "finetune_train.jsonl", model_dir, epochs=epochs, device=dev,
+                           eval_jsonl=data_dir / "finetune_eval.jsonl", **settings)
+    (model_dir / "lattice_finetune_summary.json").write_text(json.dumps(summary_, indent=2, default=str),
+                                                             encoding="utf-8")
+    new_path = proj.improved_spec_path
+    spec_with_checkpoint(base, checkpoint_ref(model_dir, new_path)).save(new_path)
+    # 5. re-measure on the same test set
+    with console.status("measuring the improved model…"):
+        do_calibrate(_tagger(new_path, backend, device), ds, graded, out=proj.calibration_path(new_path),
+                     disagreements_out=proj.disagreements_path(new_path))
+    after = load_calibration(proj.calibration_path(new_path))
+    t = Table(title=f"before → after on your {before.n_labels} test rows")
+    for c in ("question", "before", "after", "bal. acc."):
+        t.add_column(c)
+    colors = {"trusted": "green", "weak": "yellow", "failing": "red"}
+
+    def fmt(v):
+        return "-" if v is None or v != v else f"{v:.2f}"
+
+    for r in compare(before, after):
+        t.add_row(r["question"], f"[{colors.get(r['before'], 'dim')}]{r['before']}[/]",
+                  f"[{colors.get(r['after'], 'dim')}]{r['after']}[/]",
+                  f"{fmt(r['bal_before'])} → {fmt(r['bal_after'])}")
+    console.print(t)
+    if is_better(before, after):
+        proj.spec = Path(os.path.relpath(new_path, proj.root)).as_posix()
+        proj.save()
+        console.print(f"[green]better[/]: the project now uses the improved model ({proj.spec}). "
+                      "next: [cyan]lattice run[/]")
+        console.print(f"[dim]to go back: lattice init --spec {Path(os.path.relpath(base_path, proj.root))}[/]")
+    else:
+        console.print("[yellow]not better[/], so the project keeps the original model. Label more training rows "
+                      "(especially rare 'yes' cases) and run [cyan]lattice improve[/] again; to use it anyway: "
+                      f"[cyan]lattice init --spec {Path(os.path.relpath(new_path, proj.root))}[/]")
+
+
+# Help lists the everyday commands first, in workflow order.
+_EVERYDAY_ORDER = ["init", "status", "label", "check", "run", "results", "improve"]
+
+
+def _command_rank(item: tuple[int, Any]) -> tuple[int, int]:
+    i, c = item
+    name = c.name or c.callback.__name__.replace("_", "-")
+    if name in _EVERYDAY_ORDER:
+        return 0, _EVERYDAY_ORDER.index(name)
+    return (2 if name == "version" else 1), i
+
+
+app.registered_commands[:] = [c for _, c in sorted(enumerate(app.registered_commands), key=_command_rank)]
 
 
 def main() -> None:  # pragma: no cover
