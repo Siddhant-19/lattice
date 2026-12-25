@@ -73,6 +73,13 @@ def test_project_journey(proj_dir):
 
     out = ok(["check", "-n", "2"])
     assert "preview" in out and "trusted" in out and (proj_dir / "spec.calibration.json").is_file()
+    # with failing questions, status points at the fix instead of a `lattice run` that would refuse
+    n_failing = sum(a["status"] == "failing" for a in json.loads(
+        (proj_dir / "spec.calibration.json").read_text())["attributes"].values())
+    st = json.loads(ok(["status", "--json"]))
+    assert st["next"] == ("lattice improve" if n_failing else "lattice run")
+    if n_failing:
+        assert "block the run" in ok(["status"]) and "improve" not in [s["name"] for s in st["steps"]]
     # commands run from a subfolder find the project
     sub = proj_dir / "sub"
     sub.mkdir()

@@ -126,7 +126,14 @@ def project_status(proj: Project) -> Status:
     st.steps.append(Step("check", "done", counts_text(c)))
     # 5. run
     out = proj.latest_output()
-    if out is None or _mtime(out) < _mtime(cal_path):
+    failing = c.get("failing", 0)
+    if (out is None or _mtime(out) < _mtime(cal_path)) and failing:
+        # `lattice run` refuses failing questions: point at the fix, not at a command that will refuse
+        fix = "lattice run --force" if spec.backend.checkpoint else "lattice improve"
+        st.steps.append(Step("run", "warn", f"{failing} failing question(s) block the run: rephrase them and "
+                             "`lattice check` again, fine-tune with `lattice improve`, or `lattice run --force` "
+                             "to run with their answers flagged for review", fix))
+    elif out is None or _mtime(out) < _mtime(cal_path):
         st.steps.append(Step("run", "todo", "not run on the full file yet" if out is None else
                              "results are older than the last check", "lattice run"))
     else:
@@ -134,7 +141,7 @@ def project_status(proj: Project) -> Status:
         st.steps.append(Step("results", "done", "see the answers", "lattice results"))
     # 6. improve (optional)
     weak = c.get("weak", 0) + c.get("failing", 0)
-    if weak and not spec.backend.checkpoint:
+    if weak and not spec.backend.checkpoint and st.steps[-1].next_cmd != "lattice improve":
         st.steps.append(Step("improve", "optional", f"fine-tune to lift the {weak} weak/failing question(s)",
                              "lattice improve"))
     return st
