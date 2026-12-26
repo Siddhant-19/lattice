@@ -2,7 +2,7 @@
 
 This file is for coding agents (Claude Code and others) that drive Lattice on a user's behalf. It
 covers the workflow, where you need the user's input, and how to write questions that work.
-Human docs are in README.md.
+Human docs are in README.md (overview) and docs/guide.md (full reference).
 
 ## What Lattice does
 
