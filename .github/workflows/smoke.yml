@@ -1,0 +1,43 @@
+name: smoke (real Laya)
+
+# Downloads the Laya checkpoint and runs 50 rows on CPU. Not run on every PR.
+on:
+  schedule:
+    - cron: "17 4 * * 1"   # Mondays 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Cache Hugging Face models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-laya-0.6.0
+      - name: Install CPU torch, then Lattice with Laya
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[laya,dev]"
+      - name: Smoke test
+        run: pytest -m laya tests/smoke -s -q
+      - name: M0 spike on the feedback example
+        run: |
+          python spike/m0_spike.py examples/feedback/feedback.csv examples/feedback/feedback-v1.yaml \
+            --labels examples/feedback/teacher_labels.jsonl --text-col feedback --id-col ticket_id \
+            --device cpu -n 120 --out m0-results.md
+          cat m0-results.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m0-results
+          path: m0-results.*

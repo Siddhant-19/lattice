@@ -1,0 +1,141 @@
+{
+  "spec": "feedback-v1",
+  "rows_labelled": 120,
+  "questions": 8,
+  "device": "cpu",
+  "backend": {
+    "backend": "laya",
+    "checkpoint": "laya-encoders",
+    "revision": null,
+    "device": "cpu",
+    "version": "0.6.0"
+  },
+  "no_desc": "The text does not say this.",
+  "load_seconds": 6.3,
+  "latency_single_s": {
+    "median": 1.068,
+    "max": 1.451
+  },
+  "latency_batched_s_per_row": 1.047,
+  "est_5000_rows_min": 87.2,
+  "passing_questions": 3,
+  "go": false,
+  "per_question": [
+    {
+      "attribute": "is_bug",
+      "status": "trusted",
+      "n": 120,
+      "accuracy": 0.8583,
+      "macro_f1": 0.8578,
+      "ece_before": 0.0965,
+      "ece_after": 0.0965,
+      "temperature": 1.001,
+      "threshold": 0.5,
+      "coverage": 1.0,
+      "accepted_accuracy": 0.8583,
+      "balanced_accuracy": 0.8634
+    },
+    {
+      "attribute": "is_feature_request",
+      "status": "failing",
+      "n": 120,
+      "accuracy": 0.7917,
+      "macro_f1": 0.6323,
+      "ece_before": 0.1442,
+      "ece_after": 0.1294,
+      "temperature": 1.383,
+      "threshold": 0.5,
+      "coverage": 1.0,
+      "accepted_accuracy": 0.7917,
+      "balanced_accuracy": 0.6212
+    },
+    {
+      "attribute": "mentions_multiple_customers",
+      "status": "trusted",
+      "n": 120,
+      "accuracy": 0.8417,
+      "macro_f1": 0.7308,
+      "ece_before": 0.1009,
+      "ece_after": 0.0586,
+      "temperature": 0.656,
+      "threshold": 0.54,
+      "coverage": 0.9417,
+      "accepted_accuracy": 0.8761,
+      "balanced_accuracy": 0.8965
+    },
+    {
+      "attribute": "describes_product_wide_behaviour",
+      "status": "weak",
+      "n": 120,
+      "accuracy": 0.65,
+      "macro_f1": 0.4845,
+      "ece_before": 0.1443,
+      "ece_after": 0.1478,
+      "temperature": 1.339,
+      "threshold": 0.67,
+      "coverage": 0.575,
+      "accepted_accuracy": 0.8406,
+      "balanced_accuracy": 0.9154
+    },
+    {
+      "attribute": "single_order_incident",
+      "status": "trusted",
+      "n": 120,
+      "accuracy": 0.875,
+      "macro_f1": 0.7949,
+      "ece_before": 0.1258,
+      "ece_after": 0.0822,
+      "temperature": 0.712,
+      "threshold": 0.5,
+      "coverage": 1.0,
+      "accepted_accuracy": 0.875,
+      "balanced_accuracy": 0.757
+    },
+    {
+      "attribute": "mentions_competitor",
+      "status": "failing",
+      "n": 120,
+      "accuracy": 0.9083,
+      "macro_f1": 0.5527,
+      "ece_before": 0.0471,
+      "ece_after": 0.0629,
+      "temperature": 1.136,
+      "threshold": 0.5,
+      "coverage": 1.0,
+      "accepted_accuracy": 0.9083,
+      "balanced_accuracy": 0.5409
+    },
+    {
+      "attribute": "churn_risk_language",
+      "status": "weak",
+      "n": 120,
+      "accuracy": 0.9083,
+      "macro_f1": 0.6089,
+      "ece_before": 0.0714,
+      "ece_after": 0.0242,
+      "temperature": 0.676,
+      "threshold": 0.52,
+      "coverage": 0.9917,
+      "accepted_accuracy": 0.916,
+      "balanced_accuracy": 0.607
+    },
+    {
+      "attribute": "urgency",
+      "status": "failing",
+      "n": 120,
+      "accuracy": 0.225,
+      "macro_f1": 0.0971,
+      "ece_before": 0.4073,
+      "ece_after": 0.169,
+      "temperature": 3.02,
+      "threshold": 0.25,
+      "coverage": 1.0,
+      "accepted_accuracy": 0.225,
+      "balanced_accuracy": 0.1837
+    }
+  ],
+  "warnings": [
+    "describes_product_wide_behaviour: only 6 'yes' labels; metrics are noisy. Label more (teacher-sample oversamples rare yes when given --pre-tag).",
+    "churn_risk_language: only 9 'yes' labels; metrics are noisy. Label more (teacher-sample oversamples rare yes when given --pre-tag)."
+  ]
+}

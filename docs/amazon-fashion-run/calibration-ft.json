@@ -1,0 +1,189 @@
+{
+  "lattice_version": "0.1.0",
+  "created_at": "2026-12-25T16:10:59+00:00",
+  "spec": "amazon-fashion-v1-ft",
+  "spec_hash": "33b94b273eda8a4a",
+  "backend": {
+    "backend": "laya",
+    "checkpoint": "/tmp/claude-0/s/991900206136/scratchpad/amz/run/ft-checkpoint",
+    "revision": null,
+    "device": "cpu",
+    "version": "0.6.0"
+  },
+  "n_labels": 150,
+  "targets": {
+    "trusted_accuracy": 0.9,
+    "trusted_coverage": 0.6,
+    "weak_accuracy": 0.8,
+    "weak_coverage": 0.2,
+    "trusted_balanced": 0.75,
+    "weak_balanced": 0.6,
+    "min_accepted": 5
+  },
+  "attributes": {
+    "mentions_delivery": {
+      "temperature": 0.9008,
+      "threshold": 0.5,
+      "status": "trusted",
+      "metrics": {
+        "n": 150,
+        "class_counts": {
+          "yes": 8,
+          "no": 142
+        },
+        "accuracy": 0.9733,
+        "macro_f1": 0.868,
+        "ece_before": 0.0093,
+        "ece_after": 0.0058,
+        "accepted_accuracy": 0.9733,
+        "coverage": 1.0,
+        "accepted": 150,
+        "balanced_accuracy": 0.868
+      }
+    },
+    "mentions_packaging": {
+      "temperature": 0.8319,
+      "threshold": 0.5,
+      "status": "trusted",
+      "metrics": {
+        "n": 150,
+        "class_counts": {
+          "yes": 6,
+          "no": 144
+        },
+        "accuracy": 0.9867,
+        "macro_f1": 0.9132,
+        "ece_before": 0.0139,
+        "ece_after": 0.0012,
+        "accepted_accuracy": 0.9867,
+        "coverage": 1.0,
+        "accepted": 150,
+        "balanced_accuracy": 0.9132
+      }
+    },
+    "mentions_price_value": {
+      "temperature": 1.358,
+      "threshold": 0.5,
+      "status": "trusted",
+      "metrics": {
+        "n": 150,
+        "class_counts": {
+          "yes": 39,
+          "no": 111
+        },
+        "accuracy": 0.9333,
+        "macro_f1": 0.9173,
+        "ece_before": 0.043,
+        "ece_after": 0.0077,
+        "accepted_accuracy": 0.9333,
+        "coverage": 1.0,
+        "accepted": 150,
+        "balanced_accuracy": 0.9383
+      }
+    },
+    "quality_complaint": {
+      "temperature": 1.5186,
+      "threshold": 0.5,
+      "status": "trusted",
+      "metrics": {
+        "n": 150,
+        "class_counts": {
+          "yes": 41,
+          "no": 109
+        },
+        "accuracy": 0.9067,
+        "macro_f1": 0.8859,
+        "ece_before": 0.0719,
+        "ece_after": 0.0201,
+        "accepted_accuracy": 0.9067,
+        "coverage": 1.0,
+        "accepted": 150,
+        "balanced_accuracy": 0.8977
+      }
+    },
+    "sizing_issue": {
+      "temperature": 1.1905,
+      "threshold": 0.5,
+      "status": "trusted",
+      "metrics": {
+        "n": 150,
+        "class_counts": {
+          "yes": 40,
+          "no": 110
+        },
+        "accuracy": 0.94,
+        "macro_f1": 0.9185,
+        "ece_before": 0.0282,
+        "ece_after": 0.024,
+        "accepted_accuracy": 0.94,
+        "coverage": 1.0,
+        "accepted": 150,
+        "balanced_accuracy": 0.8955
+      }
+    },
+    "would_recommend": {
+      "temperature": 0.8809,
+      "threshold": 0.5,
+      "status": "trusted",
+      "metrics": {
+        "n": 150,
+        "class_counts": {
+          "yes": 8,
+          "no": 142
+        },
+        "accuracy": 0.9667,
+        "macro_f1": 0.8441,
+        "ece_before": 0.0273,
+        "ece_after": 0.0153,
+        "accepted_accuracy": 0.9667,
+        "coverage": 1.0,
+        "accepted": 150,
+        "balanced_accuracy": 0.8644
+      }
+    },
+    "mentions_repeat_purchase": {
+      "temperature": 1.5446,
+      "threshold": 0.5,
+      "status": "failing",
+      "metrics": {
+        "n": 150,
+        "class_counts": {
+          "yes": 14,
+          "no": 136
+        },
+        "accuracy": 0.9067,
+        "macro_f1": 0.4755,
+        "ece_before": 0.0645,
+        "ece_after": 0.0003,
+        "accepted_accuracy": 0.9067,
+        "coverage": 1.0,
+        "accepted": 150,
+        "balanced_accuracy": 0.5
+      }
+    },
+    "main_topic": {
+      "temperature": 1.0438,
+      "threshold": 0.17,
+      "status": "failing",
+      "metrics": {
+        "n": 150,
+        "class_counts": {
+          "product_quality": 113,
+          "delivery": 1,
+          "price_value": 4,
+          "size_fit": 27,
+          "customer_service": 1,
+          "other": 4
+        },
+        "accuracy": 0.8467,
+        "macro_f1": 0.2674,
+        "ece_before": 0.029,
+        "ece_after": 0.0157,
+        "accepted_accuracy": 0.8467,
+        "coverage": 1.0,
+        "accepted": 150,
+        "balanced_accuracy": 0.2578
+      }
+    }
+  }
+}

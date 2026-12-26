@@ -1,0 +1,9 @@
+question,status before,status after,acc@τ before,acc@τ after,coverage before,coverage after,balanced before,balanced after,macro_f1 before,macro_f1 after
+mentions_delivery,weak,trusted,0.9533,0.9733,1.0,1.0,0.6805,0.868,0.7186,0.868
+mentions_packaging,weak,trusted,0.96,0.9867,1.0,1.0,0.7396,0.9132,0.7396,0.9132
+mentions_price_value,failing,trusted,0.7867,0.9333,1.0,1.0,0.5981,0.9383,0.6032,0.9173
+quality_complaint,weak,trusted,0.8067,0.9067,1.0,1.0,0.6844,0.8977,0.7087,0.8859
+sizing_issue,weak,trusted,0.8333,0.94,1.0,1.0,0.6875,0.8955,0.7217,0.9185
+would_recommend,weak,trusted,0.8113,0.9667,0.7067,1.0,0.901,0.8644,0.5164,0.8441
+mentions_repeat_purchase,weak,failing,0.82,0.9067,1.0,1.0,0.6124,0.5,0.5838,0.4755
+main_topic,failing,failing,0.78,0.8467,1.0,1.0,0.6139,0.2578,0.555,0.2674

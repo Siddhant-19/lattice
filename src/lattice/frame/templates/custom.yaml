@@ -1,0 +1,21 @@
+spec: custom-v1
+description: Replace these placeholder attributes with 5-15 questions for your use case.
+language: auto
+review_threshold: 0.70
+context_fields: []
+long_text: truncate
+attributes:
+  - id: is_complaint
+    type: yes_no
+    question: "The text complains about something."
+  - id: mentions_price
+    type: yes_no
+    question: "The text mentions a price, a cost or a payment."
+  - id: main_topic
+    type: choice
+    question: "What is the text mainly about?"
+    options:
+      product: "The product or service itself"
+      support: "Customer support or service"
+      billing: "Billing, payments or pricing"
+      other: "None of the above"
