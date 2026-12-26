@@ -10,7 +10,7 @@ from typing import Any
 
 from lattice.project import Project
 
-COLAB_URL = ("https://colab.research.google.com/github/Siddhant-19/lattice/blob/claude/lattice-v0.1/"
+COLAB_URL = ("https://colab.research.google.com/github/Siddhant-19/lattice/blob/main/"
              "notebooks/finetune_gpu.ipynb")
 # Measured on a 4-core CPU with gradient checkpointing (reviews of ~55 tokens, 8 questions).
 CPU_TRAIN_ITEMS_PER_S = 0.45

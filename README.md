@@ -308,7 +308,7 @@ first, tells you how long training would take here, and points to the Colab note
 **It needs a GPU.** On a 4-core CPU, training runs at one item every 1–2 seconds, and each labelled row
 gives one item per question, so a few hundred rows take hours (400 real reviews: 3 hours). A free Colab or Kaggle T4 is enough:
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Siddhant-19/lattice/blob/claude/lattice-v0.1/notebooks/finetune_gpu.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Siddhant-19/lattice/blob/main/notebooks/finetune_gpu.ipynb)
 
 [`notebooks/finetune_gpu.ipynb`](notebooks/finetune_gpu.ipynb) runs the whole loop: baseline
 calibration, export, fine-tune, recalibration on the same holdout, a before/after table per question,
