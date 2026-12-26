@@ -40,7 +40,7 @@ lattice validate my-spec-v1.yaml --data feedback.csv --text-col text
 ```
 
 Fix every lint error; read the warnings. Question wording matters more than anything else here
-(README, "Writing questions that a small model can answer"). Fine-tuning learns the questions you
+([guide](guide.md#writing-questions-that-a-small-model-can-answer)). Fine-tuning learns the questions you
 give it, so freeze the wording before you label: changing a question later means relabelling.
 
 ## 3. Label the graded set
