@@ -29,8 +29,10 @@ Every command that prints results takes `--json`; prefer it when you parse outpu
 **Short form (a project).** `lattice init <file> --template reviews|feedback|custom` once, then
 `lattice status --json`: its `next` field is the command to run. The everyday commands are `label`,
 `check`, `run`, `results` and `improve`; they read settings from `lattice.yaml` and keep files in fixed
-places (`labels/`, `results/`, `improve/`, `<spec>.calibration.json`). Labelling and question wording
-are still **ASK** points, as below. The steps below are the same flow with explicit commands, for when
+places (`labels/`, `results/`, `improve/`, `<spec>.calibration.json`). `lattice label --auto` and
+`lattice improve --auto` label rows with Claude through Anthropic's API (needs `ant auth login` or
+`ANTHROPIC_API_KEY`): **ASK** the user before using them, since the rows leave their machine.
+Question wording is still an **ASK** point, as below. The steps below are the same flow with explicit commands, for when
 you need control over each file.
 
 Run these in order. Steps marked **ASK** need the user.
@@ -61,6 +63,8 @@ Run these in order. Steps marked **ASK** need the user.
 6. **Label a teacher sample.**
    `lattice teacher-sample <file> spec.yaml --text-col <col> [--id-col <col>] -n 100 --pre-tag`
    This writes `teacher_sample.csv` and `label_prompt.md`. Either:
+   - in a project, `lattice label --auto` labels it with Claude's API (the user's Anthropic account
+     pays, and the rows are sent to Anthropic), or
    - the user labels the CSV by hand, or
    - you label it: follow `label_prompt.md` exactly and write `teacher_labels.jsonl`, one line per
      row: `{"id": "<id>", "labels": {"<attr>": "<allowed value>", ...}}`. Answer from what the

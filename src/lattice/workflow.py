@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -187,14 +188,70 @@ def draw_sample(proj: Project, spec_path: Path, n: int, training: bool, seed: in
 def label_instructions(proj: Project, training: bool) -> list[str]:
     rel = proj.rel
     then = "lattice improve" if training else "lattice check"
+    auto = "lattice improve --auto" if training else "lattice label --auto"
     return [
-        f"Label the rows in [bold]{rel(proj.sample_path(training))}[/], either way:",
-        "  1. by hand: fill each question's column with yes or no (choice and scale questions: one of the "
+        f"Label the rows in [bold]{rel(proj.sample_path(training))}[/], one of three ways:",
+        f"  1. automatically with Claude: [cyan]{auto}[/] (needs an Anthropic API key; these rows are sent "
+        "to Anthropic)",
+        "  2. by hand: fill each question's column with yes or no (choice and scale questions: one of the "
         "listed values; leave a cell empty if unsure), then save the CSV",
-        f"  2. with an AI chatbot: give it [bold]{rel(proj.prompt_path(training))}[/] and save its reply as "
+        f"  3. with an AI chatbot: give it [bold]{rel(proj.prompt_path(training))}[/] and save its reply as "
         f"[bold]{rel(proj.labels_jsonl_path(training))}[/]",
         f"then run [cyan]{then}[/]",
     ]
+
+
+@dataclass
+class AutoLabelResult:
+    labelled: int  # rows labelled by this call
+    already: int  # rows that had labels from an earlier (interrupted) call
+    missing: list[str]  # rows Claude never returned
+    unsure: dict[str, int]  # per question: answers of "unsure" (skipped by calibration)
+    usage: Any
+    model: str
+
+
+def sample_label_status(proj: Project, training: bool = False) -> tuple[list[str], set[str]]:
+    """(ids in the sample CSV, ids with labels in the JSONL)."""
+    from lattice.calibrate import read_ids
+
+    sample, jsonl = proj.sample_path(training), proj.labels_jsonl_path(training)
+    ids = read_ids(sample) if sample.is_file() else []
+    done = set(read_ids(jsonl)) if jsonl.is_file() and jsonl.stat().st_size > 0 else set()
+    return ids, done
+
+
+def auto_label_sample(proj: Project, spec_path: Path, training: bool = False, model: str | None = None,
+                      effort: str = "medium", client=None) -> AutoLabelResult:
+    """Label the sample CSV with Claude into labels/<graded|training>_labels.jsonl, appending as batches
+    arrive; rows already in the JSONL are kept, so an interrupted call resumes."""
+    import pandas as pd
+
+    from lattice.autolabel import DEFAULT_MODEL, auto_label
+    from lattice.spec import Spec
+
+    model = model or DEFAULT_MODEL
+    spec = Spec.load(spec_path)
+    sample, jsonl = proj.sample_path(training), proj.labels_jsonl_path(training)
+    df = pd.read_csv(sample, dtype=str, keep_default_na=False)
+    attr_cols = {a.id for a in spec.attributes}
+    ctx = [c for c in df.columns if c not in ("id", "text") and c not in attr_cols]
+    _, done = sample_label_status(proj, training)
+    todo = [{"id": r["id"], "text": r["text"], **{c: r[c] for c in ctx if r[c] != ""}}
+            for r in df.to_dict(orient="records") if str(r["id"]) not in done]
+    unsure = {a.id: 0 for a in spec.attributes}
+    jsonl.parent.mkdir(parents=True, exist_ok=True)
+
+    def save(got: dict[str, dict[str, str]]) -> None:
+        with jsonl.open("a", encoding="utf-8") as f:
+            for rid, labels in got.items():
+                for k, v in labels.items():
+                    unsure[k] += v == "unsure"
+                f.write(json.dumps({"id": rid, "spec": spec.spec, "labels": labels, "labelled_by": model},
+                                   ensure_ascii=False) + "\n")
+
+    labels, usage, missing = auto_label(spec, todo, model=model, effort=effort, client=client, on_result=save)
+    return AutoLabelResult(len(labels), len(done), missing, unsure, usage, model)
 
 
 # ---------------------------------------------------------------------------------------------

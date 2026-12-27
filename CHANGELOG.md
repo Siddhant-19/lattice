@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/) (the public API is the contract from v1.0).
 
+## [Unreleased]
+
+### Added
+- Automatic labelling with Claude, so nobody labels by hand:
+  - `lattice label --auto` labels the graded sample; `lattice improve --auto` labels the training rows
+    and carries on training.
+  - Rows go to Anthropic's Messages API in batches of 20 (4 in parallel), with a JSON schema built from
+    the spec, so every answer is an allowed value or `unsure`.
+  - Labels are saved as each batch arrives, so a rerun resumes; it reports tokens and an estimated cost.
+  - Default model `claude-opus-5-6`, changed with `--model` or `LATTICE_LABEL_MODEL`. A batch the model
+    declines is re-run on a server-side fallback model where the model supports it.
+  - New optional extra `[auto]` (the `anthropic` SDK). Python API: `lattice.autolabel.auto_label`.
+
+### Fixed
+- `lattice label --redo` keeps the old labels as `*.old.jsonl` instead of mixing them with the new
+  sample.
+
 ## [0.1.0] - 2026-12-26
 
 First release.

@@ -33,6 +33,8 @@ dependencies = [
 [project.optional-dependencies]
 # The real model. Kept optional so CI and tests run without downloading torch + weights.
 laya = ["laya==0.6.0"]
+# Automatic labelling with Claude (`lattice label --auto`). Only the rows being labelled are sent.
+auto = ["anthropic>=2.20"]
 serve = ["fastapi>=0.110", "uvicorn>=0.27"]
 dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27", "fastapi>=0.110"]
 
