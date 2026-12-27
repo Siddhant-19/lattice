@@ -26,7 +26,8 @@ Sheets or any BI tool and count, filter or chart as usual.
 
 - **🔒 Private.** The model runs on your own machine. Your data is never sent anywhere while
   Lattice tags it.
-- **💸 Free at any scale.** No API keys and no cost per row. Tag 100 rows or 100,000.
+- **💸 Free at any scale.** Tagging has no cost per row: 100 rows or 100,000. Only the one-off
+  labelling of a few hundred rows uses a paid API.
 - **✅ Checks its own work.** Before the full run, Lattice grades each question against a small
   set of rows you have labelled. It runs only the questions it answers well, so you know which
   numbers you can trust.
@@ -40,30 +41,41 @@ It is built on [Laya](https://huggingface.co/convaiinnovations/laya), a small, o
 
 1. **Ask.** Pick your questions, e.g. *"The review complains about the size or fit."* Ready-made
    sets exist for reviews and for product feedback.
-2. **Label a few.** Mark about 120 rows yourself, or have an AI chatbot such as Claude do it. These
-   rows are the exam.
+2. **Label a few, automatically.** `lattice label --auto` has Claude answer the questions for about
+   120 rows. These rows are the exam. You can also label them by hand.
 3. **Check.** Lattice sits the exam and rates every question **trusted**, **weak** or **failing**.
 4. **Run.** It tags every row and flags the answers it is unsure about for a human to look at.
-5. **Improve (optional).** Label a few hundred more rows and Lattice fine-tunes the model to raise
-   its grades.
+5. **Improve.** `lattice improve --auto` has Claude label a few hundred more rows, then fine-tunes
+   the model on them to raise its grades. For most question sets this is the step that makes the
+   answers trustworthy (see [What to expect](#what-to-expect)).
 
 ## Get started
 
 You need Python 3.10 or newer.
 
 ```bash
-pip install "lattice-tags[laya] @ git+https://github.com/Siddhant-19/lattice"
+pip install "lattice-tags[laya,auto] @ git+https://github.com/Siddhant-19/lattice"
+```
+
+Automatic labelling uses Claude, so sign in to Anthropic once:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ```
 
 Put your file in a folder, open a terminal there, and run:
 
 ```bash
 lattice init reviews.csv --template reviews   # set up: finds your text column, writes starter questions
-lattice label                                 # picks ~120 rows to label
+lattice label --auto                          # Claude labels ~120 rows as the exam
 lattice check                                 # grades each question
+lattice improve --auto                        # Claude labels ~300 more rows, then the model trains on them
 lattice run                                   # tags every row
 lattice results                               # shows the counts
 ```
+
+`lattice improve` needs a GPU to finish in minutes; without one it tells you how long training would
+take and links a free Colab notebook. Skip it if `check` already rates your questions trusted.
 
 Then ask questions of the results:
 
@@ -92,9 +104,18 @@ is enough.
 
 ## Questions
 
+**Do I have to label anything by hand?**
+No. `--auto` has Claude do the labelling. It costs a little (tokens for a few hundred short texts), and
+the labels come from Claude, not a person, so it's worth spot-checking a few.
+
+**Do I have to train the model myself?**
+Today, usually yes: the model needs training on your questions before most of them are trustworthy.
+`lattice improve --auto` does it for you without any manual work, but it needs a GPU (or a few hours
+on a CPU). Pre-trained models for the built-in question sets, which would skip this step, are planned.
+
 **Does my data leave my computer?**
-No. Tagging runs entirely on your machine. If you choose to have an AI chatbot label the ~120 exam
-rows, only those rows are shared with it.
+Tagging runs entirely on your machine. Only the rows being labelled (about 120, plus about 300 if you
+run `improve --auto`) are sent to Anthropic's API. Label by hand if they must not leave.
 
 **Do I need a GPU?**
 No, a normal CPU works for tagging. A GPU makes it faster, and fine-tuning really needs one.

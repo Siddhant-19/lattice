@@ -10,6 +10,11 @@ The goal is two sets of labelled rows from your own feedback that never overlap:
 Then `notebooks/finetune_gpu.ipynb` (with `EXAMPLE = None`) tells you, question by question, whether
 fine-tuning helped.
 
+> **Shortcut: no labelling by hand.** In a project, `lattice label --auto` and
+> `lattice improve --auto` draw both sets and have Claude label them through Anthropic's API (see
+> [Automatic labelling](guide.md#automatic-labelling)). This page is the manual route, for when the
+> rows must not leave your machine or you want to control each file.
+
 > **Keep real data out of the Lattice repository.** It is public. Work in a separate folder, and
 > upload files to Colab or Kaggle only if your data policy allows it.
 

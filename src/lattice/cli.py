@@ -43,6 +43,8 @@ BackendOpt = Annotated[str | None, typer.Option(
     help="Model backend: laya (default) or fake (no model download; for trying the CLI and tests).")]
 DeviceOpt = Annotated[str | None, typer.Option("--device", help="cpu, cuda, mps (default: auto).")]
 JsonOpt = Annotated[bool, typer.Option("--json", help="Print machine-readable JSON.")]
+ModelOpt = Annotated[str | None, typer.Option(
+    "--model", envvar="LATTICE_LABEL_MODEL", help="Claude model for --auto labelling (default: claude-opus-5-6).")]
 OptFile = Annotated[Path | None, typer.Argument(help="Data file. Default: the project's (lattice.yaml).",
                                                  show_default=False)]
 OptSpec = Annotated[Path | None, typer.Argument(help="Spec file. Default: the project's (lattice.yaml).",
@@ -52,6 +54,7 @@ OptSpec = Annotated[Path | None, typer.Argument(help="Spec file. Default: the pr
 def _handle_errors(fn):
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
+        from lattice.autolabel import AutoLabelError
         from lattice.data import DataError
         from lattice.expr import ExprError
         from lattice.runner import RunError
@@ -65,7 +68,8 @@ def _handle_errors(fn):
                 err.print("  tip: start a project with [cyan]lattice init <your file>[/], then commands need no "
                           "file names; [cyan]lattice status[/] shows the next step.")
             raise typer.Exit(2) from None
-        except (SpecError, DataError, ExprError, RunError, FileExistsError, ImportError, ValueError) as e:
+        except (SpecError, DataError, ExprError, RunError, FileExistsError, ImportError, ValueError,
+                AutoLabelError) as e:
             err.print(f"[bold red]error:[/] {escape(str(e))}")
             raise typer.Exit(2) from None
 
@@ -833,7 +837,8 @@ def init(file: Annotated[Path | None, typer.Argument(
                       "[bold]frame_prompt.md[/] to improve them with an AI chatbot")
         if template is None:
             console.print("  [dim]tip: --template reviews or --template feedback gives ready-made questions[/]")
-        console.print(f"next: edit the questions in [bold]{proj.spec}[/], then run [cyan]lattice label[/]")
+        console.print(f"next: edit the questions in [bold]{proj.spec}[/], then run [cyan]lattice label --auto[/] "
+                      "(Claude labels the exam rows; drop --auto to label by hand)")
     else:
         console.print(f"  questions: [bold]{proj.spec}[/]")
         console.print("next: [cyan]lattice status[/]")
@@ -871,22 +876,36 @@ def label(n: Annotated[int | None, typer.Option(
           training: Annotated[bool, typer.Option(
               "--training", help="Pick rows to train on for `lattice improve` (never the test-set rows).")]
           = False,
+          auto: Annotated[bool, typer.Option(
+              "--auto", help="Label the rows automatically with Claude (sends them to Anthropic's API; "
+              "needs `ant auth login` or ANTHROPIC_API_KEY).")] = False,
+          model: ModelOpt = None,
           redo: Annotated[bool, typer.Option("--redo", help="Pick a new sample even if one exists.")] = False,
           pre_tag: Annotated[bool, typer.Option(
               "--pre-tag", help="Let the model pre-tag a pool first, to include more rows with rare 'yes' "
               "answers (slower on CPU).")] = False,
           seed: int = 0, backend: BackendOpt = None, device: DeviceOpt = None) -> None:
-    """Pick rows for you (or an AI chatbot) to label, and say how to label them."""
-    from lattice.workflow import count_labels, draw_sample, label_instructions, sample_rows
+    """Pick rows to label, and label them automatically with Claude (--auto) or say how to label them."""
+    from lattice.workflow import (
+        count_labels,
+        draw_sample,
+        label_instructions,
+        sample_label_status,
+        sample_rows,
+    )
 
     proj = _project(required=True)
     spec_path = proj.base_spec_path if training else proj.spec_path
     if not spec_path.is_file():
         raise FileNotFoundError(f"{proj.rel(spec_path)} does not exist; run `lattice init --template ...`")
     what = "training" if training else "test (graded)"
-    labels = proj.labels_file(training)
     sample = proj.sample_path(training)
-    if labels is not None and not redo:
+    if redo:
+        _set_aside_labels(proj, training)
+    labels = proj.labels_file(training)
+    ids, done = sample_label_status(proj, training)
+    unfinished = auto and sample.is_file() and bool(set(ids) - done)  # resume an interrupted --auto run
+    if labels is not None and not redo and not unfinished:
         from lattice.spec import Spec
 
         k = count_labels(labels, Spec.load(spec_path))
@@ -904,8 +923,49 @@ def label(n: Annotated[int | None, typer.Option(
         console.print(f"picked {k} rows for the {what} set" + (" (all the distinct rows left)" if k < want else "") +
                       (", none of them in the test set" if training else
                        ": this is the exam the model is graded on, so it is never used for training"))
+    if auto:
+        _auto_label(proj, spec_path, training, model)
+        console.print(f"next: [cyan]{'lattice improve' if training else 'lattice check'}[/]")
+        return
     for line in label_instructions(proj, training):
         console.print(line)
+
+
+def _set_aside_labels(proj: Project, training: bool) -> None:
+    """--redo: keep old labels as *.old.jsonl so they are not mixed with a new sample."""
+    j = proj.labels_jsonl_path(training)
+    if j.is_file():
+        old = j.with_suffix(".old.jsonl")
+        j.replace(old)
+        console.print(f"moved the old labels to {proj.rel(old)}")
+
+
+def _auto_label(proj: Project, spec_path: Path, training: bool, model: str | None) -> None:
+    from lattice.autolabel import DEFAULT_MODEL
+    from lattice.workflow import auto_label_sample, sample_label_status
+
+    ids, done = sample_label_status(proj, training)
+    left = len(set(ids) - done)
+    m = model or DEFAULT_MODEL
+    if done:
+        console.print(f"{len(done)} rows already labelled; labelling the other {left}")
+    console.print(f"sending {left} rows to Anthropic ({m}) to label them…")
+    with console.status(f"labelling {left} rows with Claude…"):
+        res = auto_label_sample(proj, spec_path, training, model=m)
+    jsonl = proj.rel(proj.labels_jsonl_path(training))
+    cost = res.usage.cost(res.model)
+    console.print(f"labelled {res.labelled} rows into [bold]{jsonl}[/] · {res.usage.requests} requests, "
+                  f"{res.usage.input_tokens + res.usage.cache_read_tokens + res.usage.cache_write_tokens:,} "
+                  f"input / {res.usage.output_tokens:,} output tokens" +
+                  (f" · about ${cost:.2f}" if cost is not None else ""))
+    noisy = {k: v for k, v in res.unsure.items() if v}
+    if noisy:
+        console.print("answered unsure (skipped when measuring): " +
+                      ", ".join(f"{k} {v}" for k, v in noisy.items()))
+    if res.missing:
+        console.print(f"[yellow]warning:[/] {len(res.missing)} rows got no labels; run the same command again "
+                      "to retry them")
+    console.print(f"[dim]These labels come from {res.model}, not a person: spot-check a few rows in {jsonl}.[/]")
 
 
 @app.command(rich_help_panel=EVERYDAY)
@@ -943,7 +1003,8 @@ def check(n: Annotated[int, typer.Option("-n", help="Rows to preview first (0 to
         if as_json:
             _print_json({"ok": True, "calibrated": False, "next": "lattice label"})
             return
-        console.print("no labels yet, so the questions cannot be measured. next: [cyan]lattice label[/]")
+        console.print("no labels yet, so the questions cannot be measured. next: [cyan]lattice label --auto[/] "
+                      "(or [cyan]lattice label[/] to label by hand)")
         return
     out, dis = proj.calibration_path(spec_path), proj.disagreements_path(spec_path)
     with console.status(f"measuring {len(s.attributes)} questions against {proj.rel(labels)}…"):
@@ -997,8 +1058,13 @@ def improve(epochs: Annotated[int, typer.Option(help="Training passes over the l
             cpu: Annotated[bool, typer.Option(
                 "--cpu", help="Train on this computer's CPU even though it takes hours.")] = False,
             n: Annotated[int, typer.Option("-n", help="Training rows to pick, if none are labelled yet.")] = 300,
+            auto: Annotated[bool, typer.Option(
+                "--auto", help="Label the training rows automatically with Claude (sends them to Anthropic's "
+                "API), then carry on training.")] = False,
+            model: ModelOpt = None,
             device: DeviceOpt = None, backend: BackendOpt = None) -> None:
     """Fine-tune the model on more labelled rows, re-measure, and switch if it is better."""
+    from lattice.autolabel import AutoLabelError
     from lattice.calibrate import calibrate as do_calibrate
     from lattice.finetune import export_finetune, spec_with_checkpoint
     from lattice.finetune import finetune as do_finetune
@@ -1013,6 +1079,7 @@ def improve(epochs: Annotated[int, typer.Option(help="Training passes over the l
         is_better,
         label_instructions,
         load_calibration,
+        sample_label_status,
         train_settings,
     )
 
@@ -1025,17 +1092,23 @@ def improve(epochs: Annotated[int, typer.Option(help="Training passes over the l
                                 "`lattice label`, then `lattice check`")
     # 1. training labels
     train_labels = proj.labels_file(training=True)
-    if train_labels is None:
+    ids, done = sample_label_status(proj, training=True)
+    if train_labels is None or (auto and set(ids) - done):
         if not proj.sample_path(training=True).is_file():
             with console.status("picking training rows…"):
                 _, _, k = draw_sample(proj, base_path, n, training=True)
             left = " (all the distinct rows left)" if k < n else ""
             console.print(f"step 1 of 2: picked {k} rows to train on{left}, none of them in your test set.")
-        else:
+        elif not auto:
             console.print("step 1 of 2: the training rows are waiting to be labelled.")
-        for line in label_instructions(proj, training=True):
-            console.print(line)
-        return
+        if not auto:
+            for line in label_instructions(proj, training=True):
+                console.print(line)
+            return
+        _auto_label(proj, base_path, True, model)
+        train_labels = proj.labels_file(training=True)
+        if train_labels is None:
+            raise AutoLabelError("no training rows got labels; run `lattice improve --auto` again")
     ds = proj.dataset()
     # 2. baseline measurement of the base spec
     base_cal_path = proj.calibration_path(base_path)
